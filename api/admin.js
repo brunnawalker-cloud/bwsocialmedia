@@ -45,12 +45,14 @@ export default async function handler(req, res) {
                count(DISTINCT sessao) FILTER (WHERE pagina = '/' AND (coalesce((secoes->>'gestao')::int, 0) >= 1000 OR coalesce((secoes->>'producao')::int, 0) >= 1000))::int AS servicos,
                count(DISTINCT sessao) FILTER (WHERE pagina = '/' AND (coalesce((secoes->>'contato')::int, 0) >= 1000 OR coalesce((secoes->>'avulso')::int, 0) >= 1000))::int AS contato,
                count(DISTINCT sessao) FILTER (WHERE marcos ? 'clicou-whatsapp')::int AS whatsapp,
+               count(DISTINCT sessao) FILTER (WHERE marcos ? 'enviou-formulario')::int AS formulario,
+               count(DISTINCT sessao) FILTER (WHERE marcos ?| array['clicou-whatsapp', 'enviou-formulario'])::int AS pediu,
                count(DISTINCT sessao) FILTER (WHERE marcos ? 'clicou-instagram')::int AS instagram
         FROM visitas WHERE criado_em >= ${desde}`,
     sql`SELECT count(DISTINCT sessao)::int AS n FROM visitas WHERE atualizado_em > now() - interval '2 minutes'`,
     sql`SELECT coalesce(sum(valor) FILTER (WHERE status = 'fechado' AND cobranca = 'mensal'), 0)::float AS mrr,
                count(*) FILTER (WHERE status = 'fechado')::int AS ativos,
-               count(*) FILTER (WHERE status IN ('contatado', 'proposta'))::int AS negociando,
+               count(*) FILTER (WHERE status IN ('abordado', 'conversando', 'proposta'))::int AS negociando,
                count(*) FILTER (WHERE status = 'fechado' AND fechado_em >= date_trunc('month', now() AT TIME ZONE ${FUSO}) AT TIME ZONE ${FUSO})::int AS fechados_mes
         FROM clientes`,
     sql`SELECT count(*) FILTER (WHERE status = 'assinado')::int AS assinados,
@@ -64,8 +66,9 @@ export default async function handler(req, res) {
     dias,
     resultados: {
       ...carteira, ...contratos,
-      whatsapp: funil.whatsapp,
-      conversao: resumo.visitantes ? funil.whatsapp / resumo.visitantes : 0,
+      whatsapp: funil.whatsapp, formulario: funil.formulario, pediu: funil.pediu,
+      // taxa principal do briefing: de cada 100 que entram, quantos clicam no WhatsApp ou mandam o formulário
+      conversao: resumo.visitantes ? funil.pediu / resumo.visitantes : 0,
       agora: agora.n,
     },
     visitas: { ...resumo, ...sessoes, porDia, porHora, whatsDia },

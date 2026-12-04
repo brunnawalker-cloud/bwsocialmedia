@@ -9,7 +9,7 @@ import { liberado } from './_senha.js';
 import { db } from './_db.js';
 
 export { campos };
-export const STATUS = { 'a-contatar': 'A contatar', contatado: 'Contatado', proposta: 'Proposta enviada', fechado: 'Fechado', perdido: 'Perdido' };
+export const STATUS = { 'a-contatar': 'A abordar', abordado: 'Abordado', conversando: 'Conversando', proposta: 'Proposta enviada', fechado: 'Fechou', perdido: 'Não agora' };
 const TEXTO = { nome: 120, contato: 240, servico: 160, nicho: 60, proximo_passo: 400, sobre: 1500 };
 
 const limpa = (v, max) => (typeof v === 'string' ? v.replace(/[\u0000-\u0008\u000B-\u001F‪-‮]/g, '').trim().slice(0, max) : '') || null;
