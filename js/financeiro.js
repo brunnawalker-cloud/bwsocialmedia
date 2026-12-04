@@ -13,7 +13,7 @@
     const fechados = clientes.filter(c => c.status === 'fechado');
     const mensais = fechados.filter(c => c.cobranca !== 'avulso' && c.valor);
     const mrr = mensais.reduce((a, c) => a + c.valor, 0);
-    const negociando = clientes.filter(c => ['contatado', 'proposta'].includes(c.status));
+    const negociando = clientes.filter(c => ['abordado', 'conversando', 'proposta'].includes(c.status));
     const pipe = negociando.reduce((a, c) => a + (c.valor || 0), 0);
 
     $('#fin-mrr').textContent = brl(mrr);

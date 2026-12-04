@@ -1,13 +1,14 @@
-// Aba Clientes do /admin: kanban simples (A contatar → Contatado → Proposta enviada → Fechado / Perdido).
+// Aba Clientes do /admin: kanban (A abordar → Abordado → Conversando → Proposta enviada → Fechou / Não agora).
 // Clicar num cartão abre a ficha completa com contatos, valor, observações e o botão de enviar contrato.
 // No computador dá para arrastar os cartões; no celular as colunas viram abas e o status muda dentro da ficha.
 (() => {
   const COLUNAS = [
-    { id: 'a-contatar', nome: 'A contatar', curto: 'A contatar' },
-    { id: 'contatado', nome: 'Contatado', curto: 'Contatado' },
+    { id: 'a-contatar', nome: 'A abordar', curto: 'A abordar' },
+    { id: 'abordado', nome: 'Abordado', curto: 'Abordado' },
+    { id: 'conversando', nome: 'Conversando', curto: 'Conversa' },
     { id: 'proposta', nome: 'Proposta enviada', curto: 'Proposta' },
-    { id: 'fechado', nome: 'Fechado', curto: 'Fechado' },
-    { id: 'perdido', nome: 'Perdido', curto: 'Perdido' },
+    { id: 'fechado', nome: 'Fechou', curto: 'Fechou' },
+    { id: 'perdido', nome: 'Não agora', curto: 'Não agora' },
   ];
   const FINAIS = ['fechado', 'perdido'];
   const DIAS_PARADO = 7;
@@ -20,7 +21,7 @@
   const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 
   let empresas = [], carregou = false, buscando = null, abaAtual = '';
-  let tab = le('bw-pt-tab', 'contatado');
+  let tab = le('bw-pt-tab', 'abordado');
   let soParadas = false;
 
   /* ---------- servidor ---------- */
@@ -93,7 +94,7 @@
   function desenhaResumo() {
     const fechados = empresas.filter(e => e.status === 'fechado');
     const mrr = fechados.filter(e => e.cobranca !== 'avulso').reduce((a, e) => a + (e.valor || 0), 0);
-    const pipe = empresas.filter(e => ['contatado', 'proposta'].includes(e.status)).reduce((a, e) => a + (e.valor || 0), 0);
+    const pipe = empresas.filter(e => ['abordado', 'conversando', 'proposta'].includes(e.status)).reduce((a, e) => a + (e.valor || 0), 0);
     const item = (n, txt) => { const s = el('span'); s.append(el('b', '', n), txt); return s; };
     $('#pt-resumo').replaceChildren(item(brl(mrr), 'por mês'), item(String(fechados.length), fechados.length === 1 ? 'cliente ativo' : 'clientes ativos'), item(brl(pipe), 'em negociação'));
   }

@@ -176,7 +176,7 @@
       const comecam = B.filter(b => b.ini && b.ini - 1 === m); if (comecam.length) auto.push(`Começa: ${comecam.map(b => b.n).join(', ')}`);
       const vc = vencem(m); if (vc.length) auto.push(`Renovar: ${vc.map(x => x.n).join(', ')}`);
       B.forEach(b => { if (b.vence === m + 1 && b.dia) ven[Math.min(b.dia, nd)] = 1; });
-      if (m === mesProspeccao && aContatar) auto.push(`Abordar ${plural(aContatar, 'contato', 'contatos')} de “A contatar” no quadro`);
+      if (m === mesProspeccao && aContatar) auto.push(`Abordar ${plural(aContatar, 'contato', 'contatos')} de “A abordar” no quadro`);
       const g = gar(m);
       if (g < PISO()) auto.push(`Risco enorme: garantido ${brl(g)}, abaixo do piso de ${brl(PISO())}`);
       else if (g < IDEAL()) auto.push(`Atenção: garantido ${brl(g)}, abaixo do mínimo ideal de ${brl(IDEAL())}`);
@@ -252,7 +252,7 @@
   }
 
   /* ---------- trazer o arquivo do Painel 2027 ---------- */
-  const ETAPA = { 'A abordar': 'a-contatar', Abordado: 'contatado', Conversando: 'contatado', 'Proposta enviada': 'proposta', Fechou: 'fechado', 'Não agora': 'perdido' };
+  const ETAPA = { 'A abordar': 'a-contatar', Abordado: 'abordado', Conversando: 'conversando', 'Proposta enviada': 'proposta', Fechou: 'fechado', 'Não agora': 'perdido' };
   $('#pl-arquivo').addEventListener('change', async ev => {
     const arq = ev.target.files[0]; ev.target.value = '';
     if (!arq) return;

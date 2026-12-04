@@ -217,11 +217,11 @@
 
   /* ---------- trajeto ---------- */
   const NOME_PAGINA = { '/': 'Home' };
-  const NOME_SECAO = { hero: 'Abertura', sobre: 'Sobre', gestao: 'Gestão de redes', producao: 'Produção de conteúdo', contato: 'Contato', avulso: 'Serviço avulso', rodape: 'Rodapé' };
-  const ORDEM_SECAO = ['hero', 'sobre', 'gestao', 'producao', 'contato', 'avulso', 'rodape'];
+  const NOME_SECAO = { hero: 'Abertura', sobre: 'Sobre', gestao: 'Gestão de redes', producao: 'Produção de conteúdo', servicos: 'Outros serviços', cases: 'Cases', contato: 'Contato', avulso: 'Serviço avulso', rodape: 'Rodapé' };
+  const ORDEM_SECAO = ['hero', 'sobre', 'gestao', 'producao', 'servicos', 'cases', 'contato', 'avulso', 'rodape'];
 
   function funil(f) {
-    const passos = [['Entraram na home', f.home], ['Viram os serviços', f.servicos], ['Chegaram no contato', f.contato], ['Clicaram no WhatsApp', f.whatsapp]];
+    const passos = [['Entraram na home', f.home], ['Viram os serviços', f.servicos], ['Chegaram no contato', f.contato], ['Pediram contato (WhatsApp ou formulário)', f.pediu ?? f.whatsapp]];
     const base = Math.max(1, ...passos.map(p => p[1]));
     $('#g-funil').replaceChildren(...passos.map(([nome, n]) => {
       const li = el('li'); const lin = el('div', 'linha'); const b = el('b', '', fmt(n)); b.append(el('small', '', `${Math.round((n / base) * 100)}%`));

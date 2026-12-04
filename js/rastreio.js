@@ -4,6 +4,9 @@
 (() => {
   const q = new URLSearchParams(location.search);
   if (q.has('sem-rastreio') || navigator.webdriver || navigator.doNotTrack === '1' || /^\/(admin|painel|contrato)/.test(location.pathname)) return;
+  // quem clicou em "Recusar" no aviso de cookies não é medido
+  const recusou = () => { try { return localStorage.getItem('bw-cookies') === 'nao'; } catch { return false; } };
+  if (recusou()) return;
 
   const novoId = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2, 12)).replace(/[^a-z0-9-]/gi, '').slice(0, 36);
   const guardado = (onde, chave) => {
@@ -80,6 +83,7 @@
 
   let ultimo = '';
   function envia(saindo) {
+    if (recusou()) return;
     if (dados.duracao < 1000) return; // recarregou ou fechou na hora: não conta como visita
     const corpo = JSON.stringify(dados);
     if (corpo === ultimo) return;

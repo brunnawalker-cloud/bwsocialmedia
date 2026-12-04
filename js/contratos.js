@@ -164,7 +164,7 @@ As partes concordam com este contrato, assinado eletronicamente.`;
   async function listaClientes(sel) {
     clientes = await (window.bwClientes?.() || Promise.resolve([])).catch(() => []);
     const s = $('#ct-cliente');
-    const ordem = { proposta: 0, contatado: 1, fechado: 2, 'a-contatar': 3, perdido: 4 };
+    const ordem = { proposta: 0, conversando: 1, abordado: 2, fechado: 3, 'a-contatar': 4, perdido: 5 };
     s.replaceChildren(Object.assign(el('option', '', 'Nenhum'), { value: '' }),
       ...clientes.slice().sort((a, b) => (ordem[a.status] ?? 9) - (ordem[b.status] ?? 9) || a.nome.localeCompare(b.nome, 'pt-BR')).map(c => Object.assign(el('option', '', c.nome), { value: c.id })));
     s.value = sel ? String(sel) : '';
