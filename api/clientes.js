@@ -8,8 +8,9 @@
 import { liberado } from './_senha.js';
 import { db } from './_db.js';
 
+export { campos };
 export const STATUS = { 'a-contatar': 'A contatar', contatado: 'Contatado', proposta: 'Proposta enviada', fechado: 'Fechado', perdido: 'Perdido' };
-const TEXTO = { nome: 120, contato: 240, servico: 160, proximo_passo: 400, sobre: 1500 };
+const TEXTO = { nome: 120, contato: 240, servico: 160, nicho: 60, proximo_passo: 400, sobre: 1500 };
 
 const limpa = (v, max) => (typeof v === 'string' ? v.replace(/[\u0000-\u0008\u000B-\u001F‪-‮]/g, '').trim().slice(0, max) : '') || null;
 // telefone vira só dígitos com país e DDD (o link do WhatsApp precisa disso): sem DDD assume 27, sem país assume 55
@@ -33,6 +34,13 @@ const dinheiro = v => {
   return Number.isFinite(n) && n >= 0 && n < 1e9 ? Math.round(n * 100) / 100 : null;
 };
 
+// "2027-03" ou "2027-03-15" → "2027-03-01" (o contrato conta por mês)
+const mes = v => { const m = String(v || '').match(/^(\d{4})-(\d{2})/); return m && +m[2] >= 1 && +m[2] <= 12 ? `${m[1]}-${m[2]}-01` : null; };
+
+// o que volta para o painel: valor como número e o mês do contrato como "2027-03"
+const ym = v => v == null ? null : (v instanceof Date ? v.toISOString() : String(v)).slice(0, 7);
+export const saida = c => ({ ...c, valor: c.valor === null ? null : Number(c.valor), inicio: ym(c.inicio), fim: ym(c.fim) });
+
 // transforma o que veio do painel nos campos da tabela; só entram os campos enviados
 function campos(b) {
   const c = {};
@@ -46,6 +54,11 @@ function campos(b) {
   if ('cobranca' in b && ['mensal', 'avulso'].includes(b.cobranca)) c.cobranca = b.cobranca;
   if ('status' in b && STATUS[b.status]) c.status = b.status;
   if ('ordem' in b && Number.isFinite(+b.ordem)) c.ordem = +b.ordem;
+  if ('tipo' in b && ['gestao', 'captacao'].includes(b.tipo)) c.tipo = b.tipo;
+  if ('dia_pagamento' in b) { const d = parseInt(b.dia_pagamento, 10); c.dia_pagamento = d >= 1 && d <= 31 ? d : null; }
+  if ('inicio' in b) c.inicio = mes(b.inicio);
+  if ('fim' in b) c.fim = mes(b.fim);
+  if ('renova' in b) c.renova = b.renova === true || b.renova === 'true';
   return c;
 }
 
@@ -62,7 +75,7 @@ export default async function handler(req, res) {
       const [cliente] = await sql`SELECT * FROM clientes WHERE id = ${id}`;
       if (!cliente) return res.status(404).json({ erro: 'Esse cliente não existe mais.' });
       const notas = await sql`SELECT id, tipo, texto, criado_em FROM cliente_notas WHERE cliente_id = ${id} ORDER BY criado_em DESC, id DESC`;
-      return res.status(200).json({ cliente, notas });
+      return res.status(200).json({ cliente: saida(cliente), notas });
     }
     const clientes = await sql`
       SELECT c.*, n.texto AS ultima_nota, n.criado_em AS ultima_nota_em,
@@ -70,7 +83,7 @@ export default async function handler(req, res) {
       FROM clientes c
       LEFT JOIN LATERAL (SELECT texto, criado_em FROM cliente_notas WHERE cliente_id = c.id AND tipo = 'nota' ORDER BY criado_em DESC, id DESC LIMIT 1) n ON true
       ORDER BY c.ordem, c.id`;
-    return res.status(200).json({ clientes: clientes.map(c => ({ ...c, valor: c.valor === null ? null : Number(c.valor) })), status: STATUS });
+    return res.status(200).json({ clientes: clientes.map(saida), status: STATUS });
   }
 
   if (req.method === 'POST' && temId && q.get('acao') === 'nota') {
@@ -90,7 +103,7 @@ export default async function handler(req, res) {
     const [{ max }] = await sql`SELECT coalesce(max(ordem), 0) AS max FROM clientes WHERE status = ${status}`;
     const [cliente] = await sql`
       INSERT INTO clientes (nome, status, ordem, fechado_em) VALUES (${c.nome}, ${status}, ${max + 1}, ${status === 'fechado' ? new Date().toISOString() : null}) RETURNING *`;
-    return res.status(201).json({ cliente: { ...cliente, valor: null } });
+    return res.status(201).json({ cliente: saida(cliente) });
   }
 
   if (req.method === 'PATCH' && temId) {
@@ -111,7 +124,7 @@ export default async function handler(req, res) {
     if (c.status && c.status !== antes.status) {
       await sql`INSERT INTO cliente_notas (cliente_id, tipo, texto) VALUES (${id}, 'status', ${`${STATUS[antes.status] || antes.status} → ${STATUS[c.status]}`})`;
     }
-    return res.status(200).json({ cliente: { ...cliente, valor: cliente.valor === null ? null : Number(cliente.valor) } });
+    return res.status(200).json({ cliente: saida(cliente) });
   }
 
   if (req.method === 'DELETE') {
