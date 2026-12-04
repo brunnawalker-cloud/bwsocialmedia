@@ -45,3 +45,15 @@ CREATE TABLE IF NOT EXISTS contratos (
   assinante_nome text, cpf text, selfie text, assinatura text, hash text, ip text, aparelho text
 );
 CREATE INDEX IF NOT EXISTS contratos_criado ON contratos (criado_em DESC);
+
+-- PLANO DO ANO (aba Plano 2027 e projeção do Financeiro): dados do contrato de cada cliente
+ALTER TABLE clientes ADD COLUMN IF NOT EXISTS tipo text NOT NULL DEFAULT 'gestao';
+ALTER TABLE clientes ADD COLUMN IF NOT EXISTS nicho text;
+ALTER TABLE clientes ADD COLUMN IF NOT EXISTS dia_pagamento int;
+ALTER TABLE clientes ADD COLUMN IF NOT EXISTS inicio date;
+ALTER TABLE clientes ADD COLUMN IF NOT EXISTS fim date;
+ALTER TABLE clientes ADD COLUMN IF NOT EXISTS renova boolean NOT NULL DEFAULT true;
+-- metas, calendário, riscos, viagens e números da agência: um documento só, salvo pelo painel
+CREATE TABLE IF NOT EXISTS plano (
+  chave text PRIMARY KEY, dados jsonb NOT NULL, atualizado_em timestamptz NOT NULL DEFAULT now()
+);
