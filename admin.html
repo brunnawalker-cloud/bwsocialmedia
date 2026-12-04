@@ -14,6 +14,7 @@
 <link rel="stylesheet" href="/css/admin.css">
 <link rel="stylesheet" href="/css/clientes.css">
 <link rel="stylesheet" href="/css/contratos.css">
+<link rel="stylesheet" href="/css/plano.css">
 </head>
 <body class="pg-admin">
 
@@ -268,6 +269,152 @@
         </div>
       </section>
 
+
+      <!-- PROJEÇÃO DO ANO: sai dos clientes fechados (valor, dia de pagamento, início e vencimento do contrato) -->
+      <section class="ad-bloco pl" data-aba="financeiro" aria-labelledby="b-proj" hidden>
+        <div class="ad-bloco-cab"><h2 id="b-proj">Projeção <span class="pl-ano">2027</span></h2><p class="meta">Meta, renovações e caixa do ano. Conta como se ninguém renovasse.</p></div>
+        <div class="ad-grade">
+          <article class="ad-card c12">
+            <p class="ad-rotulo">Meta</p>
+            <h3 class="pl-titulo">Faturamento de <em id="pl-meta-txt">R$ 0</em> por mês</h3>
+            <div class="pl-campos">
+              <label>Meta mensal (R$)<input id="pl-alvo" data-meta="alvo" inputmode="numeric"></label>
+              <label>Preço do cliente novo (R$)<input data-meta="preco" inputmode="numeric"></label>
+              <label>Mínimo ideal (R$)<input data-meta="ideal" inputmode="numeric"></label>
+              <label>Piso: nunca abaixo de (R$)<input data-meta="piso" inputmode="numeric"></label>
+            </div>
+          </article>
+          <article class="ad-card c4"><p class="ad-rotulo">Hoje</p><p class="ad-grande" id="pl-hoje">R$ 0</p><p class="ad-nota" id="pl-hoje-nota">—</p></article>
+          <article class="ad-card c4"><p class="ad-rotulo">Mínimo ideal · piso</p><p class="ad-medio" id="pl-piso">—</p><p class="ad-nota">abaixo do piso é risco enorme</p></article>
+          <article class="ad-card c4" id="pl-risco-card"><p class="ad-rotulo">Meses abaixo do piso</p><p class="ad-grande" id="pl-risco">—</p><p class="ad-nota" id="pl-risco-nota">—</p></article>
+          <article class="ad-card c12">
+            <p class="ad-rotulo">Renovações críticas</p>
+            <p class="ad-nota">Contratos que vencem no ano e como fica o mês seguinte se não renovarem.</p>
+            <div class="ad-tabela-rola"><table class="ad-tabela pl-tabela" id="pl-renov"></table></div>
+          </article>
+          <article class="ad-card c6">
+            <p class="ad-rotulo">Quantos clientes novos você precisa</p>
+            <p class="ad-nota">Começa em janeiro e só muda quando alguém sai ou entra.</p>
+            <ul class="pl-lista" id="pl-novos"></ul>
+            <p class="pl-total" id="pl-novos-total"></p>
+          </article>
+          <article class="ad-card c6">
+            <p class="ad-rotulo">Recebimentos por data</p>
+            <p class="ad-nota">Clientes fechados por dia de pagamento. O dia fica na ficha de cada cliente.</p>
+            <ul class="pl-lista" id="pl-recebe"></ul>
+          </article>
+          <article class="ad-card c12">
+            <p class="ad-rotulo">Meses críticos</p>
+            <p class="ad-nota">Meses em que o garantido fica abaixo do mínimo ideal. Precisa de cliente novo fechado antes.</p>
+            <div class="ad-tabela-rola"><table class="ad-tabela pl-tabela" id="pl-criticos"></table></div>
+          </article>
+          <article class="ad-card c12">
+            <div class="ad-card-cab"><p class="ad-rotulo">Caixa mês a mês</p>
+              <label class="pl-inline">Custos fixos por mês (R$)<input data-caixa="custo" inputmode="numeric"></label></div>
+            <p class="ad-nota">O que entra garantido menos os custos fixos.</p>
+            <div class="ad-tabela-rola"><table class="ad-tabela pl-tabela" id="pl-caixa"></table></div>
+          </article>
+        </div>
+      </section>
+
+      <!-- PLANO DO ANO: metas, calendário, riscos e agência (salvo no banco) -->
+      <section class="ad-bloco pl" data-aba="plano" aria-labelledby="b-plano" hidden>
+        <div class="ad-bloco-cab pl-cab">
+          <div><h2 id="b-plano">Plano <span class="pl-ano">2027</span></h2><p class="meta" id="pl-obj-meta">O ano da agência, mês a mês</p></div>
+        </div>
+
+        <article class="ad-card pl-importa" id="pl-importa" hidden>
+          <p class="ad-rotulo">Trazer o Painel 2027</p>
+          <p>Escolha o arquivo do seu Painel 2027 (o <b>.index.html</b> da pasta Downloads). As metas, o calendário, os riscos e as viagens vêm para cá. Os clientes atuais e a lista de prospecção entram no quadro de Clientes. Quem já estiver no quadro com o mesmo nome não é duplicado.</p>
+          <label class="btn btn-laranja btn-sem-seta pl-arquivo">Escolher arquivo<input type="file" id="pl-arquivo" accept=".html,text/html"></label>
+          <p class="ad-nota" id="pl-importa-msg"></p>
+        </article>
+
+        <nav class="pl-sub" role="tablist" aria-label="Partes do plano">
+          <button type="button" role="tab" data-sub="metas" aria-selected="true">Metas</button>
+          <button type="button" role="tab" data-sub="calendario">Calendário</button>
+          <button type="button" role="tab" data-sub="riscos">Riscos</button>
+          <button type="button" role="tab" data-sub="agencia">Agência</button>
+        </nav>
+
+        <div class="pl-parte" data-parte="metas">
+          <div class="pl-metas">
+            <div class="pl-foto" id="pl-foto"></div>
+            <article class="ad-card">
+              <div class="ad-card-cab"><p class="ad-rotulo">Objetivo</p><span class="pl-tag" id="pl-prog"></span></div>
+              <input class="pl-obj" id="pl-obj" maxlength="200" placeholder="Qual é o objetivo do ano?" aria-label="Objetivo do ano">
+              <div class="pl-barra"><i id="pl-barra"></i></div>
+              <ul class="pl-metas-lista" id="pl-metas"></ul>
+              <div class="pl-botoes"><button type="button" class="ad-botao" id="pl-nova-meta">+ Nova meta</button><button type="button" class="ad-botao" id="pl-editar">Editar lista</button></div>
+            </article>
+          </div>
+        </div>
+
+        <div class="pl-parte" data-parte="calendario" hidden>
+          <div class="pl-legenda"><span><i class="lg-viagem"></i>Viagem</span><span><i class="lg-vence"></i>Contrato vence (dia do pagamento)</span><span><i class="lg-seg"></i>Segunda (organização)</span><span><i class="lg-hoje"></i>Hoje</span></div>
+          <p class="ad-nota">As pendências em rosa saem sozinhas das contas (renovar, prospectar, riscos). As outras são suas: marque, apague e adicione.</p>
+          <div class="pl-meses" id="pl-meses"></div>
+          <article class="ad-card pl-viagens">
+            <p class="ad-rotulo">Viagens e ausências</p>
+            <ul class="pl-lista" id="pl-viagens"></ul>
+            <form class="pl-add" id="pl-viagem-add">
+              <input name="n" maxlength="40" placeholder="Para onde" aria-label="Destino" required>
+              <input name="a" type="date" aria-label="Sai em" required>
+              <input name="b" type="date" aria-label="Volta em" required>
+              <input name="nota" maxlength="120" placeholder="Anotação (opcional)" aria-label="Anotação">
+              <button class="ad-botao" type="submit">Adicionar</button>
+            </form>
+          </article>
+        </div>
+
+        <div class="pl-parte" data-parte="riscos" hidden>
+          <article class="ad-card">
+            <div class="ad-card-cab"><p class="ad-rotulo">O que pode dar errado</p><button type="button" class="ad-botao" id="pl-riscos-editar">Editar riscos</button></div>
+            <div class="ad-tabela-rola"><table class="ad-tabela pl-tabela pl-quebra" id="pl-riscos"></table></div>
+            <button type="button" class="ad-botao pl-mais" id="pl-risco-novo" hidden>+ Novo risco</button>
+          </article>
+          <article class="ad-card">
+            <p class="ad-rotulo">Rotina de acompanhamento</p>
+            <p class="ad-nota">Pra esse plano não morrer em março.</p>
+            <div class="pl-rotina" id="pl-rotina"></div>
+          </article>
+        </div>
+
+        <div class="pl-parte" data-parte="agencia" hidden>
+          <article class="ad-card">
+            <p class="ad-rotulo">Capacidade e produção por mês</p>
+            <p class="ad-nota">Limite de <b id="pl-cap-txt">10</b> clientes ativos. Cenário: todos renovam + os que começam no ano.</p>
+            <div class="pl-campos">
+              <label>Gestão: vídeos<input data-prod="g.v" inputmode="numeric"></label>
+              <label>Gestão: estáticos<input data-prod="g.e" inputmode="numeric"></label>
+              <label>Gestão: programações<input data-prod="g.p" inputmode="numeric"></label>
+              <label>Captação: vídeos<input data-prod="c.v" inputmode="numeric"></label>
+              <label>Limite de clientes<input data-meta="cap" inputmode="numeric"></label>
+            </div>
+            <div class="ad-tabela-rola"><table class="ad-tabela pl-tabela" id="pl-capacidade"></table></div>
+          </article>
+          <article class="ad-card">
+            <p class="ad-rotulo">Equipe</p>
+            <div class="ad-tabela-rola"><table class="ad-tabela pl-tabela pl-quebra"><thead><tr><th>Função</th><th>Situação</th></tr></thead><tbody>
+              <tr><td>Editor de vídeo</td><td>Já tem · R$ 800</td></tr>
+              <tr><td>Designer (estáticos)</td><td>Já tem · R$ 500</td></tr>
+              <tr><td>Assistente (programação e organização)</td><td>Já tem · R$ 600</td></tr>
+              <tr><td>Roteirista</td><td>Quando passar de 8 clientes ativos</td></tr>
+              <tr><td>Captação audiovisual</td><td>Quando as captações não couberem mais na sua semana</td></tr>
+              <tr><td>Tráfego pago</td><td><span class="pl-tag pl-rosa">Meta 2027</span> virar serviço vendido</td></tr>
+            </tbody></table></div>
+          </article>
+          <article class="ad-card">
+            <p class="ad-rotulo">Rotina de trabalho</p>
+            <ul class="pl-lista">
+              <li><span class="pl-t"><b>Manhã e tarde</b><small>Horário de trabalho. Noite livre.</small></span></li>
+              <li><span class="pl-t"><b>Segunda</b><small>Dia de organização: painel, prazos da equipe e prioridades da semana.</small></span></li>
+              <li><span class="pl-t"><b>Viagens</b><small>Quando você estiver fora, alguém da equipe grava os clientes aqui e você faz as calls online.</small></span></li>
+              <li><span class="pl-t"><b>Prospecção</b><small>Segunda escolhe os nomes da semana; abordagem personalizada; pedir 1 indicação a cada cliente feliz; dia 20 retomar quem parou de responder. Saúde e advocacia: regras do CFM, CFO, CFP e OAB.</small></span></li>
+            </ul>
+          </article>
+        </div>
+      </section>
     </div>
   </main>
 
@@ -288,9 +435,13 @@
     <a href="#financeiro" data-aba="financeiro">
       <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M3 10h18M7 15h4"/></svg><span>Financeiro</span>
     </a>
+    <a href="#plano" data-aba="plano">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg><span>Plano</span>
+    </a>
   </nav>
 </div>
 
+<p class="pl-salvo" id="pl-salvo" role="status" aria-live="polite"></p>
 <div class="ad-dica" id="dica" role="tooltip" hidden></div>
 
 <!-- confirmação antes de excluir -->
@@ -330,6 +481,20 @@
           <input id="pt-f-valor" data-campo="valor" inputmode="decimal" placeholder="R$ 0,00">
           <select data-campo="cobranca" aria-label="Cobrança"><option value="mensal">por mês</option><option value="avulso">avulso</option></select>
         </div>
+      </div>
+      <label class="pt-prop"><span class="pt-prop-nome">Nicho</span><input data-campo="nicho" maxlength="60" placeholder="Gastronomia, saúde, advocacia…"></label>
+      <!-- contrato: só aparece para cliente fechado. É daqui que saem as contas do Plano 2027 -->
+      <div class="pt-contrato" id="pt-f-contrato-dados">
+        <label class="pt-prop"><span class="pt-prop-nome">Tipo</span><select data-campo="tipo"><option value="gestao">Gestão</option><option value="captacao">Captação</option></select></label>
+        <label class="pt-prop"><span class="pt-prop-nome">Paga todo dia</span><input data-campo="dia_pagamento" inputmode="numeric" maxlength="2" placeholder="10"></label>
+        <div class="pt-prop">
+          <span class="pt-prop-nome">Contrato</span>
+          <div class="pt-periodo">
+            <label><small>começa</small><input type="month" data-campo="inicio" aria-label="Contrato começa em"></label>
+            <label><small>vence</small><input type="month" data-campo="fim" aria-label="Contrato vence em"></label>
+          </div>
+        </div>
+        <label class="pt-prop pt-prop-check"><span class="pt-prop-nome">Renovação</span><span class="pt-check"><input type="checkbox" data-campo="renova"> deve renovar</span></label>
       </div>
       <label class="pt-prop"><span class="pt-prop-nome">Contato</span><input data-campo="contato" maxlength="240" placeholder="Nome de quem decide"></label>
       <!-- canais: aparece só o que está preenchido; os outros entram pelo "+ adicionar" -->
@@ -456,6 +621,7 @@
 <script src="/js/admin.js"></script>
 <script src="/js/clientes.js"></script>
 <script src="/js/financeiro.js"></script>
+<script src="/js/plano.js"></script>
 <script src="/js/contrato-doc.js"></script>
 <script src="/js/contratos.js"></script>
 </body>
