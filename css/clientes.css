@@ -1,7 +1,7 @@
 /* Aba Patrocinadores do /admin: kanban + ficha da empresa. Usa os tokens de base.css. */
 .pt{--pt-fundo:#121116;--pt-cartao:#26141A;--pt-verde:#7FD3A0}
 
-.na-clientes .ad-periodo,.na-financeiro .ad-periodo,.na-contratos .ad-periodo{display:none}
+.na-clientes .ad-periodo,.na-financeiro .ad-periodo,.na-contratos .ad-periodo,.na-plano .ad-periodo{display:none}
 .pt-cab{justify-content:space-between}
 .pt-eu{font-size:.78rem}
 .pt-eu b{color:var(--off)}
@@ -248,3 +248,12 @@
 .pt-resumo{display:flex;flex-wrap:wrap;gap:.5rem 1.4rem;margin:.2rem 0 1rem;font-family:var(--f-rotulo);font-size:.82rem;letter-spacing:.08em;text-transform:uppercase;color:var(--tinta-2)}
 .pt-resumo b{font-family:var(--f-display);font-size:1.2rem;letter-spacing:0;text-transform:none;color:var(--off);margin-right:.35rem}
 .pt-acao-insta{background:linear-gradient(110deg,#8E3A4A,#CF9996)}
+
+/* dados do contrato na ficha (cliente fechado) */
+.pt-contrato{display:grid;gap:inherit}
+.pt-periodo{display:flex;flex-wrap:wrap;gap:.4rem}
+.pt-periodo label{display:flex;align-items:center;gap:.35rem;flex:1 1 140px}
+.pt-periodo small{font-size:.74rem;color:var(--tinta-2);letter-spacing:.06em;text-transform:uppercase}
+.pt-prop input[type=month]{color-scheme:dark}
+.pt-check{display:flex;align-items:center;gap:.5rem;min-height:36px;padding:0 .55rem;font-size:.92rem;cursor:pointer}
+.pt-prop .pt-check input{width:18px;min-height:18px;height:18px;padding:0;accent-color:var(--laranja)}
