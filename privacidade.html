@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light only">
+<title>Política de privacidade · Brunna Walker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400;1,6..96,400&family=Josefin+Sans:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#F5EFDC;--ink:#3B0E17;--ink-soft:#6E4450;--rose:#CF9996;--line:rgba(59,14,23,.16);--serif:"Bodoni Moda","Didot",Georgia,serif;--sans:"Josefin Sans","Futura","Avenir Next",system-ui,sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--paper);color:var(--ink);font-family:var(--sans);font-weight:300;font-size:17px;line-height:1.65}
+.wrap{width:min(760px,100%);margin:0 auto;padding:28px 24px 80px}
+.topo{display:flex;justify-content:space-between;align-items:center}
+.m{font-family:var(--serif);font-size:34px;letter-spacing:-.06em;text-decoration:none;color:inherit}
+.m span{color:var(--rose)}
+.volta{font-size:12px;letter-spacing:.2em;text-transform:uppercase;text-decoration:none;border:1px solid var(--ink);border-radius:999px;padding:.75em 1.3em .6em;color:inherit}
+h1{margin-top:56px;font-family:var(--serif);font-weight:400;font-size:clamp(40px,8vw,64px);line-height:1;letter-spacing:-.03em}
+h1 em{color:var(--rose)}
+.data{margin-top:14px;font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--ink-soft)}
+h2{margin-top:40px;font-style:italic;font-weight:700;text-transform:uppercase;font-size:20px;letter-spacing:.02em}
+p,li{margin-top:12px;color:var(--ink-soft)}
+ul{padding-left:1.2em}
+b{color:var(--ink);font-weight:600}
+a{color:var(--ink);text-underline-offset:.2em}
+button{margin-top:16px;font:inherit;font-size:12px;letter-spacing:.16em;text-transform:uppercase;border:1px solid var(--ink);background:transparent;color:var(--ink);border-radius:999px;padding:.85em 1.4em .7em;cursor:pointer}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <div class="topo"><a class="m" href="/">bw<span>.</span></a><a class="volta" href="/">Voltar ao site</a></div>
+  <h1>Política de <em>privacidade</em></h1>
+  <p class="data">Atualizada em dezembro de 2026</p>
+
+  <p>Este site é da <b>Brunna Walker</b> (gestão de social mídia, Vila Velha, ES). Aqui está, em linguagem simples, o que coletamos, por quê e o que você pode fazer, de acordo com a Lei Geral de Proteção de Dados (LGPD, Lei 13.709/2018).</p>
+
+  <h2>1. Formulário de contato</h2>
+  <p>Quando você preenche o formulário, recebemos o que você escreveu: <b>nome, empresa, Instagram, WhatsApp, nicho e o que procura</b>. Usamos só para responder ao seu contato e, se fizer sentido para você, mandar uma proposta. A base legal é o seu pedido de contato (procedimentos preliminares a um contrato).</p>
+  <p>Não vendemos nem compartilhamos esses dados para marketing de terceiros. Se não virarmos parceiros, eles são apagados em até 12 meses, ou antes, se você pedir.</p>
+
+  <h2>2. Métricas do site</h2>
+  <p>Para saber quais partes do site funcionam, o site guarda no seu navegador um <b>código aleatório</b> e registra de forma anônima: tipo de aparelho, sistema e navegador, de qual site você veio, quanto tempo ficou, até onde rolou, em que parte parou e onde clicou na página inicial. <b>Não guardamos seu nome, e-mail ou IP</b> nessas métricas.</p>
+  <p>Você pode recusar no aviso que aparece no rodapé da tela, ou aqui:</p>
+  <button type="button" id="recusar">Recusar as métricas neste navegador</button>
+  <p id="estado" role="status"></p>
+  <p>Se no futuro usarmos ferramentas de terceiros, como o Microsoft Clarity ou o Google Analytics, elas só serão ligadas para quem clicar em "Aceitar", e esta página será atualizada com o nome delas.</p>
+
+  <h2>3. Onde os dados ficam</h2>
+  <p>Os dados ficam em serviços de hospedagem e banco de dados em nuvem (Vercel e Neon), com acesso restrito por senha. Os e-mails de aviso são enviados pelo Resend.</p>
+
+  <h2>4. Seus direitos</h2>
+  <p>Você pode pedir a qualquer momento para ver, corrigir ou apagar os seus dados, ou saber com quem eles foram compartilhados. É só escrever para <a href="mailto:contato@brunnawalker.com.br">contato@brunnawalker.com.br</a> ou chamar no <a href="https://wa.me/5527999756133">WhatsApp</a>.</p>
+
+  <h2>5. Clientes</h2>
+  <p>Para clientes com contrato, o uso de dados (inclusive o acesso às contas do Instagram e aos números delas) segue o que está escrito no contrato de prestação de serviços.</p>
+</main>
+<script>
+const b=document.getElementById('recusar'),e=document.getElementById('estado');
+const mostra=()=>{let v=null;try{v=localStorage.getItem('bw-cookies')}catch{}e.textContent=v==='nao'?'Pronto: este navegador não é mais medido.':v==='sim'?'Hoje você aceitou as métricas neste navegador.':''};
+b.addEventListener('click',()=>{try{localStorage.setItem('bw-cookies','nao');localStorage.removeItem('bw-v');sessionStorage.removeItem('bw-s')}catch{}mostra()});
+mostra();
+</script>
+</body>
+</html>

@@ -1,0 +1,628 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Painel · Brunna Walker</title>
+<meta name="theme-color" content="#160B0E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%233B0E17'/%3E%3Ctext x='50%25' y='58%25' text-anchor='middle' dominant-baseline='middle' font-family='Georgia,serif' font-size='34' fill='%23F5EFDC'%3Ebw%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400;0,6..96,500;1,6..96,400&family=Josefin+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/painel-base.css">
+<link rel="stylesheet" href="/css/admin.css">
+<link rel="stylesheet" href="/css/clientes.css">
+<link rel="stylesheet" href="/css/contratos.css">
+<link rel="stylesheet" href="/css/plano.css">
+</head>
+<body class="pg-admin">
+
+<!-- entrada com a senha do painel -->
+<form class="ad-entrar faixa" id="entrar">
+  <span class="logo" aria-hidden="true">bw</span>
+  <p class="rotulo">Painel da Brunna</p>
+  <h1>Bem-vinda de volta.</h1>
+  <label class="campo"><span>Senha do painel</span><input type="password" id="senha" autocomplete="current-password" required></label>
+  <p class="ad-erro" id="erro" role="alert"></p>
+  <button class="btn btn-laranja btn-largo" type="submit">Entrar no painel</button>
+</form>
+
+<div id="painel" hidden>
+  <header class="ad-topo faixa">
+    <div class="miolo ad-topo-linha">
+      <a href="/" class="logo ad-logo" aria-label="Brunna Walker: abrir o site">bw</a>
+      <span class="ad-ao-vivo" id="ao-vivo"><i aria-hidden="true"></i><b id="agora">0</b> <span class="ad-so-pc">no site</span> agora</span>
+      <div class="ad-periodo" role="tablist" aria-label="Período">
+        <button type="button" role="tab" data-dias="7">7 dias</button>
+        <button type="button" role="tab" data-dias="30" aria-selected="true">30 dias</button>
+        <button type="button" role="tab" data-dias="90">90 dias</button>
+        <button type="button" role="tab" data-dias="0">Tudo</button>
+      </div>
+      <button type="button" class="ad-botao" id="atualizar" aria-label="Atualizar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg></button>
+      <button type="button" class="ad-botao" id="sair">Sair</button>
+    </div>
+  </header>
+
+  <main class="faixa">
+    <div class="miolo ad">
+
+      <!-- RESULTADOS -->
+      <section class="ad-bloco" data-aba="geral" aria-labelledby="b-resultados">
+        <div class="ad-bloco-cab"><h2 id="b-resultados">Resultados</h2><p class="meta">Visão geral do seu negócio</p></div>
+        <div class="ad-grade">
+          <article class="ad-card c3">
+            <p class="ad-rotulo">Receita mensal</p>
+            <p class="ad-grande"><span data-conta="mrr" data-moeda>R$ 0</span></p>
+            <p class="ad-nota">soma dos clientes fechados com cobrança mensal</p>
+          </article>
+          <article class="ad-card c3">
+            <p class="ad-rotulo">Clientes ativos</p>
+            <p class="ad-grande"><span data-conta="ativos">0</span></p>
+            <p class="ad-nota" id="res-ativos">—</p>
+          </article>
+          <article class="ad-card c3">
+            <p class="ad-rotulo">Contratos assinados</p>
+            <p class="ad-grande"><span data-conta="assinados">0</span></p>
+            <p class="ad-nota" id="res-contratos">—</p>
+          </article>
+          <article class="ad-card c3">
+            <p class="ad-rotulo">Pedidos de contato</p>
+            <p class="ad-grande"><span id="conversao">0</span><small>%</small></p>
+            <p class="ad-nota"><span data-conta="whatsapp">0</span> no WhatsApp + <span data-conta="formulario">0</span> pelo formulário ÷ visitantes únicos</p>
+          </article>
+        </div>
+      </section>
+
+      <!-- VISITAS -->
+      <section class="ad-bloco" data-aba="geral" aria-labelledby="b-visitas">
+        <div class="ad-bloco-cab"><h2 id="b-visitas">Visitas</h2><p class="meta">Quem chega, de onde e por quanto tempo</p></div>
+        <div class="ad-grade">
+          <article class="ad-card c7 ad-flex">
+            <div class="ad-card-lado">
+              <p class="ad-rotulo">Visitantes únicos</p>
+              <p class="ad-grande"><span data-conta="visitantes">0</span></p>
+              <p class="ad-nota"><span data-conta="pv">0</span> páginas vistas</p>
+            </div>
+            <div class="ad-grafico" id="g-dias" aria-label="Visitantes por dia"></div>
+          </article>
+          <article class="ad-card c5 ad-flex ad-col">
+            <div class="ad-card-cab">
+              <p class="ad-rotulo">Sessões por hora</p>
+              <p class="ad-legenda"><span><i class="l-desktop"></i>Computador</span><span><i class="l-celular"></i>Celular</span></p>
+            </div>
+            <div class="ad-grafico ad-grafico-alto" id="g-horas" aria-label="Sessões por hora do dia"></div>
+          </article>
+
+          <article class="ad-card c12 ad-numeros">
+            <div><p class="ad-rotulo">Tempo médio no site</p><p class="ad-medio" id="tempo-medio">0s</p></div>
+            <div><p class="ad-rotulo">Sessões</p><p class="ad-medio"><span data-conta="sessoes">0</span></p></div>
+            <div><p class="ad-rotulo">Páginas por sessão</p><p class="ad-medio" id="pps">0</p></div>
+            <div><p class="ad-rotulo">Saíram sem interagir</p><p class="ad-medio" id="rejeicao">0%</p></div>
+            <div><p class="ad-rotulo">Rolagem média</p><p class="ad-medio" id="rolagem">0%</p></div>
+          </article>
+
+          <article class="ad-card c4">
+            <p class="ad-rotulo">Aparelhos</p>
+            <div class="ad-rosca" id="g-aparelhos"></div>
+          </article>
+          <article class="ad-card c4">
+            <p class="ad-rotulo">Sistemas</p>
+            <div class="ad-barras" id="g-sistemas"></div>
+          </article>
+          <article class="ad-card c4">
+            <p class="ad-rotulo">Navegadores e apps</p>
+            <div class="ad-barras" id="g-navegadores"></div>
+          </article>
+          <article class="ad-card c5">
+            <p class="ad-rotulo">De onde vieram</p>
+            <div class="ad-barras" id="g-origens"></div>
+          </article>
+          <article class="ad-card c7">
+            <p class="ad-rotulo">Páginas</p>
+            <table class="ad-tabela ad-tabela-curta"><thead><tr><th>Página</th><th>Vistas</th><th>Tempo médio</th><th>Rolagem</th></tr></thead><tbody id="g-paginas"></tbody></table>
+          </article>
+        </div>
+      </section>
+
+      <!-- TRAJETO -->
+      <section class="ad-bloco" data-aba="trajeto" aria-labelledby="b-trajeto" hidden>
+        <div class="ad-bloco-cab"><h2 id="b-trajeto">Trajeto</h2><p class="meta">Do primeiro olhar até o WhatsApp</p></div>
+        <div class="ad-grade">
+          <article class="ad-card c6">
+            <p class="ad-rotulo">Funil até o WhatsApp</p>
+            <ol class="ad-funil" id="g-funil"></ol>
+          </article>
+          <article class="ad-card c6">
+            <p class="ad-rotulo">Onde as pessoas param na home</p>
+            <ol class="ad-secoes" id="g-secoes"></ol>
+          </article>
+          <article class="ad-card c12 ad-flex ad-col">
+            <div class="ad-card-cab">
+              <p class="ad-rotulo">Cliques no WhatsApp por dia</p>
+              <p class="ad-nota"><span id="ig-total">0</span> pessoas abriram o seu Instagram pelo site</p>
+            </div>
+            <div class="ad-grafico" id="g-whats-dias" aria-label="Cliques no WhatsApp por dia"></div>
+          </article>
+          <article class="ad-card c12 ad-calor-card">
+            <div class="ad-card-cab ad-calor-cab">
+              <div>
+                <p class="ad-rotulo">Mapa de calor da home</p>
+                <p class="ad-nota">Role dentro de cada tela para ver a página inteira.</p>
+              </div>
+              <div class="ad-calor-controles">
+                <label class="ad-opacidade"><span>Opacidade do mapa</span><input type="range" id="calor-opacidade" min="0" max="100" step="5" value="100" aria-label="Opacidade do mapa de calor"><b id="calor-opacidade-valor">100%</b></label>
+                <div class="ad-seg" role="tablist" aria-label="Modo" id="calor-modo">
+                  <button type="button" role="tab" data-modo="cliques" aria-selected="true">Cliques</button>
+                  <button type="button" role="tab" data-modo="atencao">Atenção</button>
+                </div>
+              </div>
+            </div>
+            <div class="ad-aparelhos">
+              <figure class="ad-iphone">
+                <div class="ad-iphone-corpo">
+                  <span class="ad-iphone-ilha" aria-hidden="true"></span>
+                  <div class="ad-calor-tela" data-v="m">
+                    <div class="ad-calor-palco"><iframe title="Home no celular, para o mapa de calor" tabindex="-1"></iframe><canvas aria-hidden="true"></canvas></div>
+                  </div>
+                </div>
+                <figcaption><b>Celular</b><span data-info="m">—</span></figcaption>
+              </figure>
+              <figure class="ad-macbook">
+                <div class="ad-mac-tampa">
+                  <span class="ad-mac-camera" aria-hidden="true"></span>
+                  <div class="ad-calor-tela" data-v="d">
+                    <div class="ad-calor-palco"><iframe title="Home no computador, para o mapa de calor" tabindex="-1"></iframe><canvas aria-hidden="true"></canvas></div>
+                  </div>
+                </div>
+                <div class="ad-mac-base" aria-hidden="true"><i></i></div>
+                <figcaption><b>Computador</b><span data-info="d">—</span></figcaption>
+              </figure>
+            </div>
+            <p class="ad-calor-escala"><span>menos</span><i></i><span>mais</span></p>
+            <div class="ad-mais-clicados">
+              <p class="ad-rotulo">Botões e links mais clicados na home</p>
+              <div class="ad-mais-clicados-grade">
+                <div><p class="ad-nota">Celular</p><div id="g-clicados-m"></div></div>
+                <div><p class="ad-nota">Computador</p><div id="g-clicados-d"></div></div>
+              </div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- CLIENTES (kanban; js/clientes.js) -->
+      <section class="ad-bloco pt" data-aba="clientes" aria-labelledby="b-clientes" hidden>
+        <div class="ad-bloco-cab pt-cab">
+          <h2 id="b-clientes">Clientes</h2>
+          <p class="meta">Do primeiro contato ao contrato fechado</p>
+        </div>
+        <p class="pt-resumo" id="pt-resumo"></p>
+        <div class="pt-barra" id="pt-barra">
+          <input class="ad-busca pt-busca" id="pt-busca" type="search" placeholder="Buscar cliente, contato ou serviço" aria-label="Buscar cliente">
+        </div>
+        <button type="button" class="pt-alerta" id="pt-alerta" hidden></button>
+
+        <div class="ad-seg pt-colunas-tabs" role="tablist" aria-label="Status" id="pt-tabs"></div>
+        <div class="pt-quadro" id="pt-quadro" aria-live="polite"></div>
+        <p class="ad-vazio" id="pt-carregando">Carregando os clientes…</p>
+      </section>
+
+      <!-- CONTRATOS -->
+      <section class="ad-bloco ct" data-aba="contratos" aria-labelledby="b-ct" hidden>
+        <div class="ad-bloco-cab ct-cab">
+          <h2 id="b-ct">Contratos</h2>
+          <div class="ct-cab-acoes">
+            <button type="button" class="ad-botao" id="ct-modelos-abrir">Modelos</button>
+            <button type="button" class="btn btn-laranja btn-sem-seta ct-novo" id="ct-novo">+ Novo contrato</button>
+          </div>
+        </div>
+        <div class="ad-seg ct-filtro" role="tablist" aria-label="Filtrar contratos" id="ct-filtro"></div>
+        <ul class="ct-lista" id="ct-lista" aria-live="polite"></ul>
+        <div class="ct-vazio" id="ct-vazio"><p>Carregando os contratos…</p></div>
+      </section>
+
+      <!-- FINANCEIRO (js/financeiro.js) -->
+      <section class="ad-bloco" data-aba="financeiro" aria-labelledby="b-fin" hidden>
+        <div class="ad-bloco-cab"><h2 id="b-fin">Financeiro</h2><p class="meta">Quanto entra, de quem e o que vem por aí</p></div>
+        <div class="ad-grade">
+          <article class="ad-card c3">
+            <p class="ad-rotulo">Receita mensal</p>
+            <p class="ad-grande"><span id="fin-mrr">R$ 0</span></p>
+            <p class="ad-nota">clientes fechados com cobrança mensal</p>
+          </article>
+          <article class="ad-card c3">
+            <p class="ad-rotulo">Ticket médio</p>
+            <p class="ad-grande"><span id="fin-ticket">R$ 0</span></p>
+            <p class="ad-nota" id="fin-ticket-nota">por cliente mensal</p>
+          </article>
+          <article class="ad-card c3">
+            <p class="ad-rotulo">Projeção em 12 meses</p>
+            <p class="ad-grande"><span id="fin-ano">R$ 0</span></p>
+            <p class="ad-nota">se a carteira de hoje continuar igual</p>
+          </article>
+          <article class="ad-card c3">
+            <p class="ad-rotulo">Em negociação</p>
+            <p class="ad-grande"><span id="fin-pipe">R$ 0</span></p>
+            <p class="ad-nota" id="fin-pipe-nota">propostas e conversas em andamento</p>
+          </article>
+          <article class="ad-card c12 ad-flex ad-col">
+            <div class="ad-card-cab">
+              <p class="ad-rotulo">Receita mensal nos últimos 12 meses</p>
+              <p class="ad-nota">pelo mês em que cada cliente fechou (avulsos entram só no mês do fechamento)</p>
+            </div>
+            <div class="ad-grafico" id="g-fin-meses" aria-label="Receita por mês"></div>
+          </article>
+          <article class="ad-card c12">
+            <div class="ad-card-cab ad-lista-cab">
+              <p class="ad-rotulo">Clientes ativos</p>
+              <button type="button" class="btn btn-laranja ad-baixar" id="fin-baixar">Baixar planilha</button>
+            </div>
+            <div class="ad-tabela-rola">
+              <table class="ad-tabela">
+                <thead><tr><th>Cliente</th><th>Serviço</th><th>Cobrança</th><th>Valor</th><th>Cliente desde</th></tr></thead>
+                <tbody id="fin-linhas"></tbody>
+              </table>
+              <p class="ad-vazio" id="fin-vazio" hidden>Nenhum cliente fechado ainda. Quando você mover um cliente para "Fechado" com o valor preenchido, ele aparece aqui.</p>
+            </div>
+          </article>
+        </div>
+      </section>
+
+
+      <!-- PROJEÇÃO DO ANO: sai dos clientes fechados (valor, dia de pagamento, início e vencimento do contrato) -->
+      <section class="ad-bloco pl" data-aba="financeiro" aria-labelledby="b-proj" hidden>
+        <div class="ad-bloco-cab"><h2 id="b-proj">Projeção <span class="pl-ano">2027</span></h2><p class="meta">Meta, renovações e caixa do ano. Conta como se ninguém renovasse.</p></div>
+        <div class="ad-grade">
+          <article class="ad-card c12">
+            <p class="ad-rotulo">Meta</p>
+            <h3 class="pl-titulo">Faturamento de <em id="pl-meta-txt">R$ 0</em> por mês</h3>
+            <div class="pl-campos">
+              <label>Meta mensal (R$)<input id="pl-alvo" data-meta="alvo" inputmode="numeric"></label>
+              <label>Preço do cliente novo (R$)<input data-meta="preco" inputmode="numeric"></label>
+              <label>Mínimo ideal (R$)<input data-meta="ideal" inputmode="numeric"></label>
+              <label>Piso: nunca abaixo de (R$)<input data-meta="piso" inputmode="numeric"></label>
+            </div>
+          </article>
+          <article class="ad-card c4"><p class="ad-rotulo">Hoje</p><p class="ad-grande" id="pl-hoje">R$ 0</p><p class="ad-nota" id="pl-hoje-nota">—</p></article>
+          <article class="ad-card c4"><p class="ad-rotulo">Mínimo ideal · piso</p><p class="ad-medio" id="pl-piso">—</p><p class="ad-nota">abaixo do piso é risco enorme</p></article>
+          <article class="ad-card c4" id="pl-risco-card"><p class="ad-rotulo">Meses abaixo do piso</p><p class="ad-grande" id="pl-risco">—</p><p class="ad-nota" id="pl-risco-nota">—</p></article>
+          <article class="ad-card c12">
+            <p class="ad-rotulo">Renovações críticas</p>
+            <p class="ad-nota">Contratos que vencem no ano e como fica o mês seguinte se não renovarem.</p>
+            <div class="ad-tabela-rola"><table class="ad-tabela pl-tabela" id="pl-renov"></table></div>
+          </article>
+          <article class="ad-card c6">
+            <p class="ad-rotulo">Quantos clientes novos você precisa</p>
+            <p class="ad-nota">Começa em janeiro e só muda quando alguém sai ou entra.</p>
+            <ul class="pl-lista" id="pl-novos"></ul>
+            <p class="pl-total" id="pl-novos-total"></p>
+          </article>
+          <article class="ad-card c6">
+            <p class="ad-rotulo">Recebimentos por data</p>
+            <p class="ad-nota">Clientes fechados por dia de pagamento. O dia fica na ficha de cada cliente.</p>
+            <ul class="pl-lista" id="pl-recebe"></ul>
+          </article>
+          <article class="ad-card c12">
+            <p class="ad-rotulo">Meses críticos</p>
+            <p class="ad-nota">Meses em que o garantido fica abaixo do mínimo ideal. Precisa de cliente novo fechado antes.</p>
+            <div class="ad-tabela-rola"><table class="ad-tabela pl-tabela" id="pl-criticos"></table></div>
+          </article>
+          <article class="ad-card c12">
+            <div class="ad-card-cab"><p class="ad-rotulo">Caixa mês a mês</p>
+              <label class="pl-inline">Custos fixos por mês (R$)<input data-caixa="custo" inputmode="numeric"></label></div>
+            <p class="ad-nota">O que entra garantido menos os custos fixos.</p>
+            <div class="ad-tabela-rola"><table class="ad-tabela pl-tabela" id="pl-caixa"></table></div>
+          </article>
+        </div>
+      </section>
+
+      <!-- PLANO DO ANO: metas, calendário, riscos e agência (salvo no banco) -->
+      <section class="ad-bloco pl" data-aba="plano" aria-labelledby="b-plano" hidden>
+        <div class="ad-bloco-cab pl-cab">
+          <div><h2 id="b-plano">Plano <span class="pl-ano">2027</span></h2><p class="meta" id="pl-obj-meta">O ano da agência, mês a mês</p></div>
+        </div>
+
+        <article class="ad-card pl-importa" id="pl-importa" hidden>
+          <p class="ad-rotulo">Trazer o Painel 2027</p>
+          <p>Escolha o arquivo do seu Painel 2027 (o <b>.index.html</b> da pasta Downloads). As metas, o calendário, os riscos e as viagens vêm para cá. Os clientes atuais e a lista de prospecção entram no quadro de Clientes. Quem já estiver no quadro com o mesmo nome não é duplicado.</p>
+          <label class="btn btn-laranja btn-sem-seta pl-arquivo">Escolher arquivo<input type="file" id="pl-arquivo" accept=".html,text/html"></label>
+          <p class="ad-nota" id="pl-importa-msg"></p>
+        </article>
+
+        <nav class="pl-sub" role="tablist" aria-label="Partes do plano">
+          <button type="button" role="tab" data-sub="metas" aria-selected="true">Metas</button>
+          <button type="button" role="tab" data-sub="calendario">Calendário</button>
+          <button type="button" role="tab" data-sub="riscos">Riscos</button>
+          <button type="button" role="tab" data-sub="agencia">Agência</button>
+        </nav>
+
+        <div class="pl-parte" data-parte="metas">
+          <div class="pl-metas">
+            <div class="pl-foto" id="pl-foto"></div>
+            <article class="ad-card">
+              <div class="ad-card-cab"><p class="ad-rotulo">Objetivo</p><span class="pl-tag" id="pl-prog"></span></div>
+              <input class="pl-obj" id="pl-obj" maxlength="200" placeholder="Qual é o objetivo do ano?" aria-label="Objetivo do ano">
+              <div class="pl-barra"><i id="pl-barra"></i></div>
+              <ul class="pl-metas-lista" id="pl-metas"></ul>
+              <div class="pl-botoes"><button type="button" class="ad-botao" id="pl-nova-meta">+ Nova meta</button><button type="button" class="ad-botao" id="pl-editar">Editar lista</button></div>
+            </article>
+          </div>
+        </div>
+
+        <div class="pl-parte" data-parte="calendario" hidden>
+          <div class="pl-legenda"><span><i class="lg-viagem"></i>Viagem</span><span><i class="lg-vence"></i>Contrato vence (dia do pagamento)</span><span><i class="lg-seg"></i>Segunda (organização)</span><span><i class="lg-hoje"></i>Hoje</span></div>
+          <p class="ad-nota">As pendências em rosa saem sozinhas das contas (renovar, prospectar, riscos). As outras são suas: marque, apague e adicione.</p>
+          <div class="pl-meses" id="pl-meses"></div>
+          <article class="ad-card pl-viagens">
+            <p class="ad-rotulo">Viagens e ausências</p>
+            <ul class="pl-lista" id="pl-viagens"></ul>
+            <form class="pl-add" id="pl-viagem-add">
+              <input name="n" maxlength="40" placeholder="Para onde" aria-label="Destino" required>
+              <input name="a" type="date" aria-label="Sai em" required>
+              <input name="b" type="date" aria-label="Volta em" required>
+              <input name="nota" maxlength="120" placeholder="Anotação (opcional)" aria-label="Anotação">
+              <button class="ad-botao" type="submit">Adicionar</button>
+            </form>
+          </article>
+        </div>
+
+        <div class="pl-parte" data-parte="riscos" hidden>
+          <article class="ad-card">
+            <div class="ad-card-cab"><p class="ad-rotulo">O que pode dar errado</p><button type="button" class="ad-botao" id="pl-riscos-editar">Editar riscos</button></div>
+            <div class="ad-tabela-rola"><table class="ad-tabela pl-tabela pl-quebra" id="pl-riscos"></table></div>
+            <button type="button" class="ad-botao pl-mais" id="pl-risco-novo" hidden>+ Novo risco</button>
+          </article>
+          <article class="ad-card">
+            <p class="ad-rotulo">Rotina de acompanhamento</p>
+            <p class="ad-nota">Pra esse plano não morrer em março.</p>
+            <div class="pl-rotina" id="pl-rotina"></div>
+          </article>
+        </div>
+
+        <div class="pl-parte" data-parte="agencia" hidden>
+          <article class="ad-card">
+            <p class="ad-rotulo">Capacidade e produção por mês</p>
+            <p class="ad-nota">Limite de <b id="pl-cap-txt">10</b> clientes ativos. Cenário: todos renovam + os que começam no ano.</p>
+            <div class="pl-campos">
+              <label>Gestão: vídeos<input data-prod="g.v" inputmode="numeric"></label>
+              <label>Gestão: estáticos<input data-prod="g.e" inputmode="numeric"></label>
+              <label>Gestão: programações<input data-prod="g.p" inputmode="numeric"></label>
+              <label>Captação: vídeos<input data-prod="c.v" inputmode="numeric"></label>
+              <label>Limite de clientes<input data-meta="cap" inputmode="numeric"></label>
+            </div>
+            <div class="ad-tabela-rola"><table class="ad-tabela pl-tabela" id="pl-capacidade"></table></div>
+          </article>
+          <article class="ad-card">
+            <p class="ad-rotulo">Equipe</p>
+            <div class="ad-tabela-rola"><table class="ad-tabela pl-tabela pl-quebra"><thead><tr><th>Função</th><th>Situação</th></tr></thead><tbody>
+              <tr><td>Editor de vídeo</td><td>Já tem · R$ 800</td></tr>
+              <tr><td>Designer (estáticos)</td><td>Já tem · R$ 500</td></tr>
+              <tr><td>Assistente (programação e organização)</td><td>Já tem · R$ 600</td></tr>
+              <tr><td>Roteirista</td><td>Quando passar de 8 clientes ativos</td></tr>
+              <tr><td>Captação audiovisual</td><td>Quando as captações não couberem mais na sua semana</td></tr>
+              <tr><td>Tráfego pago</td><td><span class="pl-tag pl-rosa">Meta 2027</span> virar serviço vendido</td></tr>
+            </tbody></table></div>
+          </article>
+          <article class="ad-card">
+            <p class="ad-rotulo">Rotina de trabalho</p>
+            <ul class="pl-lista">
+              <li><span class="pl-t"><b>Manhã e tarde</b><small>Horário de trabalho. Noite livre.</small></span></li>
+              <li><span class="pl-t"><b>Segunda</b><small>Dia de organização: painel, prazos da equipe e prioridades da semana.</small></span></li>
+              <li><span class="pl-t"><b>Viagens</b><small>Quando você estiver fora, alguém da equipe grava os clientes aqui e você faz as calls online.</small></span></li>
+              <li><span class="pl-t"><b>Prospecção</b><small>Segunda escolhe os nomes da semana; abordagem personalizada; pedir 1 indicação a cada cliente feliz; dia 20 retomar quem parou de responder. Saúde e advocacia: regras do CFM, CFO, CFP e OAB.</small></span></li>
+            </ul>
+          </article>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- menu flutuante: cada aba é uma parte do painel -->
+  <nav class="ad-ilha" aria-label="Partes do painel">
+    <a href="#geral" data-aba="geral" aria-current="page">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Resultados</span>
+    </a>
+    <a href="#trajeto" data-aba="trajeto">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></svg><span>Trajeto</span>
+    </a>
+    <a href="#clientes" data-aba="clientes">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6.5 6.5 0 0 1 3.5 6"/></svg><span>Clientes</span><b class="ad-ilha-num" id="ilha-clientes" hidden>0</b>
+    </a>
+    <a href="#contratos" data-aba="contratos">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 12h7M9 16h4"/></svg><span>Contratos</span><b class="ad-ilha-num" id="ilha-ct" hidden>0</b>
+    </a>
+    <a href="#financeiro" data-aba="financeiro">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M3 10h18M7 15h4"/></svg><span>Financeiro</span>
+    </a>
+    <a href="#plano" data-aba="plano">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg><span>Plano</span>
+    </a>
+  </nav>
+</div>
+
+<p class="pl-salvo" id="pl-salvo" role="status" aria-live="polite"></p>
+<div class="ad-dica" id="dica" role="tooltip" hidden></div>
+
+<!-- confirmação antes de excluir -->
+<dialog class="ad-confirma" id="confirma-excluir" aria-labelledby="confirma-titulo">
+  <form method="dialog">
+    <span class="ad-confirma-icone" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg></span>
+    <h3 id="confirma-titulo">Excluir?</h3>
+    <p id="confirma-texto"></p>
+    <div class="ad-confirma-botoes">
+      <button value="nao" class="ad-botao" type="submit">Cancelar</button>
+      <button value="sim" class="ad-botao ad-perigo" type="submit" id="confirma-sim">Excluir</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- ficha do cliente: painel lateral. No computador o quadro continua visível ao lado. -->
+<aside class="pt-painel" id="pt-ficha" hidden role="dialog" aria-modal="false" aria-labelledby="pt-f-nome">
+  <div class="pt-painel-barra">
+    <button type="button" class="pt-barra-botao" data-fecha aria-label="Fechar painel" title="Fechar (Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l6 6-6 6M13 6l6 6-6 6"/></svg></button>
+    <p class="pt-f-salvo" id="pt-f-salvo" role="status" aria-live="polite"></p>
+    <button type="button" class="ad-botao" id="pt-f-contrato">Enviar contrato</button>
+  </div>
+
+  <div class="pt-ficha-caixa">
+    <header class="pt-f-topo">
+      <span class="pt-logo pt-logo-g" id="pt-f-logo" aria-hidden="true"></span>
+      <input class="pt-f-nome" id="pt-f-nome" data-campo="nome" aria-label="Nome do cliente" maxlength="120">
+      <p class="pt-f-meta" id="pt-f-meta"></p>
+    </header>
+
+    <div class="pt-props">
+      <div class="pt-prop pt-prop-status"><span class="pt-prop-nome">Status</span><div class="pt-f-status" id="pt-f-status" role="radiogroup" aria-label="Status"></div></div>
+      <label class="pt-prop"><span class="pt-prop-nome">Serviço</span><input data-campo="servico" maxlength="160" placeholder="Gestão de Instagram, produção de conteúdo…"></label>
+      <div class="pt-prop">
+        <label class="pt-prop-nome" for="pt-f-valor">Valor</label>
+        <div class="pt-valor">
+          <input id="pt-f-valor" data-campo="valor" inputmode="decimal" placeholder="R$ 0,00">
+          <select data-campo="cobranca" aria-label="Cobrança"><option value="mensal">por mês</option><option value="avulso">avulso</option></select>
+        </div>
+      </div>
+      <label class="pt-prop"><span class="pt-prop-nome">Nicho</span><input data-campo="nicho" maxlength="60" placeholder="Gastronomia, saúde, advocacia…"></label>
+      <!-- contrato: só aparece para cliente fechado. É daqui que saem as contas do Plano 2027 -->
+      <div class="pt-contrato" id="pt-f-contrato-dados">
+        <label class="pt-prop"><span class="pt-prop-nome">Tipo</span><select data-campo="tipo"><option value="gestao">Gestão</option><option value="captacao">Captação</option></select></label>
+        <label class="pt-prop"><span class="pt-prop-nome">Paga todo dia</span><input data-campo="dia_pagamento" inputmode="numeric" maxlength="2" placeholder="10"></label>
+        <div class="pt-prop">
+          <span class="pt-prop-nome">Contrato</span>
+          <div class="pt-periodo">
+            <label><small>começa</small><input type="month" data-campo="inicio" aria-label="Contrato começa em"></label>
+            <label><small>vence</small><input type="month" data-campo="fim" aria-label="Contrato vence em"></label>
+          </div>
+        </div>
+        <label class="pt-prop pt-prop-check"><span class="pt-prop-nome">Renovação</span><span class="pt-check"><input type="checkbox" data-campo="renova"> deve renovar</span></label>
+      </div>
+      <label class="pt-prop"><span class="pt-prop-nome">Contato</span><input data-campo="contato" maxlength="240" placeholder="Nome de quem decide"></label>
+      <!-- canais: aparece só o que está preenchido; os outros entram pelo "+ adicionar" -->
+      <div class="pt-prop" data-canal="telefone">
+        <label class="pt-prop-nome" for="pt-f-tel">WhatsApp</label>
+        <div class="pt-com-acao"><input id="pt-f-tel" data-campo="telefone" inputmode="tel" placeholder="(27) 99999-9999"><a class="pt-acao pt-acao-whats" id="pt-f-whats" target="_blank" rel="noopener" hidden>Abrir</a></div>
+      </div>
+      <div class="pt-prop" data-canal="email">
+        <label class="pt-prop-nome" for="pt-f-email">E-mail</label>
+        <div class="pt-com-acao"><input id="pt-f-email" data-campo="email" type="email" inputmode="email" placeholder="nome@empresa.com.br"><a class="pt-acao" id="pt-f-mail" hidden>E-mail</a><a class="pt-acao pt-acao-sec" id="pt-f-gmail" target="_blank" rel="noopener" hidden>Gmail</a></div>
+      </div>
+      <div class="pt-prop" data-canal="instagram">
+        <label class="pt-prop-nome" for="pt-f-insta">Instagram</label>
+        <div class="pt-com-acao"><input id="pt-f-insta" data-campo="instagram" maxlength="200" placeholder="@perfil"><a class="pt-acao pt-acao-insta" id="pt-f-ig" target="_blank" rel="noopener" hidden>Abrir</a></div>
+      </div>
+      <label class="pt-prop" data-canal="site"><span class="pt-prop-nome">Site</span><input data-campo="site" placeholder="empresa.com.br"></label>
+      <div class="pt-prop" id="pt-f-add"></div>
+      <label class="pt-prop"><span class="pt-prop-nome">Próximo passo</span><textarea data-campo="proximo_passo" rows="1" maxlength="400" placeholder="O que fazer e quando"></textarea></label>
+    </div>
+
+    <section class="pt-f-secao">
+      <label class="pt-sec-titulo" for="pt-f-sobre">Sobre o cliente</label>
+      <textarea class="pt-f-sobre" id="pt-f-sobre" data-campo="sobre" rows="2" maxlength="1500" placeholder="O que a empresa faz, o que ela precisa, tom de voz, concorrentes…"></textarea>
+    </section>
+
+    <section class="pt-f-secao pt-f-historico">
+      <p class="pt-sec-titulo">Observações</p>
+      <form class="pt-f-nova" id="pt-f-nova">
+        <textarea id="pt-f-nota" rows="2" maxlength="2000" placeholder="Como está a conversa? Ex.: mandei a proposta, ela vai responder até sexta." required></textarea>
+        <button type="submit" class="pt-f-enviar">Salvar</button>
+      </form>
+      <ol class="pt-f-notas" id="pt-f-notas"></ol>
+    </section>
+
+    <footer class="pt-f-rodape"><button type="button" class="link pt-f-excluir" id="pt-f-excluir">Excluir cliente</button></footer>
+  </div>
+</aside>
+
+
+<!-- CONTRATOS: novo contrato (escolhe modelo, preenche como formulário, vê o documento e envia) -->
+<dialog class="ct-janela" id="ct-enviar" aria-labelledby="ct-enviar-titulo">
+  <div class="ct-janela-cab">
+    <h3 id="ct-enviar-titulo">Novo contrato</h3>
+    <button type="button" class="ct-fechar" data-fecha aria-label="Fechar">×</button>
+  </div>
+  <form class="ct-janela-corpo ct-enviar" id="ct-enviar-form" novalidate>
+    <div class="ct-passo">
+      <p class="ct-passo-num"><b>1</b> Escolha o modelo</p>
+      <div class="ct-modelos-escolha" id="ct-escolha" role="radiogroup" aria-label="Modelo"></div>
+    </div>
+    <div class="ct-passo" id="ct-passo-dados" hidden>
+      <p class="ct-passo-num"><b>2</b> Quem vai assinar</p>
+      <label class="campo"><span>Cliente do quadro (opcional)</span><select name="cliente_id" id="ct-cliente"><option value="">Nenhum</option></select></label>
+      <div class="ct-dupla">
+        <label class="campo"><span>Nome completo</span><input name="nome" required maxlength="120" autocomplete="off" placeholder="Nome de quem assina"></label>
+        <label class="campo"><span>E-mail</span><input name="email" type="email" required maxlength="160" autocomplete="off" placeholder="pessoa@empresa.com.br"></label>
+      </div>
+      <label class="campo"><span>Título do contrato</span><input name="titulo" required maxlength="140"></label>
+    </div>
+    <div class="ct-passo" id="ct-passo-campos" hidden>
+      <p class="ct-passo-num"><b>3</b> Preencha o contrato</p>
+      <div class="ct-campos" id="ct-campos"></div>
+    </div>
+    <div class="ct-passo" id="ct-passo-previa" hidden>
+      <p class="ct-passo-num"><b>4</b> Confira como a pessoa vai ver</p>
+      <article class="ct-papel ct-papel-mini" id="ct-previa"></article>
+    </div>
+    <p class="ad-erro" id="ct-enviar-erro" role="alert"></p>
+    <div class="ct-janela-pe" id="ct-enviar-pe" hidden>
+      <button type="submit" class="btn btn-laranja btn-largo" id="ct-enviar-botao">Enviar por e-mail</button>
+    </div>
+  </form>
+  <div class="ct-janela-corpo ct-pronto" id="ct-pronto" hidden>
+    <span class="ct-pronto-icone" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6.5"/></svg></span>
+    <h4>Contrato enviado</h4>
+    <p id="ct-pronto-texto"></p>
+    <div class="ct-link"><input id="ct-pronto-link" readonly aria-label="Link do contrato"><button type="button" class="ad-botao" data-copia="#ct-pronto-link">Copiar</button></div>
+    <a class="ad-botao ct-whats" id="ct-pronto-whats" target="_blank" rel="noopener">Mandar o link no WhatsApp</a>
+    <button type="button" class="btn btn-laranja btn-largo btn-sem-seta" data-fecha>Pronto</button>
+  </div>
+</dialog>
+
+<!-- CONTRATOS: modelos (texto com campos {{Assim}}) -->
+<dialog class="ct-janela ct-janela-larga" id="ct-modelos" aria-labelledby="ct-modelos-titulo">
+  <div class="ct-janela-cab">
+    <h3 id="ct-modelos-titulo">Modelos de contrato</h3>
+    <button type="button" class="ct-fechar" data-fecha aria-label="Fechar">×</button>
+  </div>
+  <div class="ct-janela-corpo ct-modelos">
+    <aside class="ct-modelos-lista">
+      <ul id="ct-modelos-lista"></ul>
+      <button type="button" class="ad-botao ct-modelo-novo" id="ct-modelo-novo">+ Novo modelo</button>
+    </aside>
+    <form class="ct-editor" id="ct-editor" novalidate>
+      <label class="campo"><span>Nome do modelo</span><input name="nome" required maxlength="120" placeholder="Ex.: Gestão de redes sociais"></label>
+      <label class="campo ct-editor-texto"><span>Texto do contrato</span><textarea name="texto" required rows="16" spellcheck="true"></textarea></label>
+      <div class="ct-dica">
+        <p><b>Campo para preencher:</b> escreva entre chaves duplas, como <code>{{CNPJ}}</code> ou <code>{{Valor mensal}}</code>. Na hora de enviar, cada campo vira uma pergunta do formulário.</p>
+        <p><b>Quem preenche:</b> embaixo, toque em cada campo para escolher se é <b>você</b> (na hora de enviar) ou a <b>pessoa</b> (na hora de assinar, como CPF, endereço e CNPJ).</p>
+        <p><b>Quantidade com padrão:</b> <code>{{Reels=4}}</code> vira um campo de número já preenchido com 4. Os números somados aparecem em <code>{{Total de entregas}}</code>.</p>
+        <p><b>Formatação:</b> <code># Título</code> para cláusula, <code>- item</code> para lista, <code>**negrito**</code> para destaque, linhas com <code>|</code> viram tabela. Linha em branco separa parágrafos.</p>
+      </div>
+      <p class="ct-editor-campos" id="ct-editor-campos"></p>
+      <p class="ad-erro" id="ct-editor-erro" role="alert"></p>
+      <div class="ct-editor-botoes">
+        <button type="button" class="link ct-modelo-excluir" id="ct-modelo-excluir" hidden>Excluir modelo</button>
+        <span class="ct-salvo" id="ct-salvo" role="status"></span>
+        <button type="submit" class="btn btn-laranja btn-sem-seta">Salvar modelo</button>
+      </div>
+    </form>
+  </div>
+</dialog>
+
+<!-- CONTRATOS: ficha de um contrato -->
+<dialog class="ct-janela ct-janela-larga" id="ct-ficha" aria-labelledby="ct-ficha-titulo">
+  <div class="ct-janela-cab">
+    <h3 id="ct-ficha-titulo">Contrato</h3>
+    <button type="button" class="ct-fechar" data-fecha aria-label="Fechar">×</button>
+  </div>
+  <div class="ct-janela-corpo" id="ct-ficha-corpo"></div>
+</dialog>
+
+<script src="/js/painel-base.js"></script>
+<script src="/js/admin.js"></script>
+<script src="/js/clientes.js"></script>
+<script src="/js/financeiro.js"></script>
+<script src="/js/plano.js"></script>
+<script src="/js/contrato-doc.js"></script>
+<script src="/js/contratos.js"></script>
+</body>
+</html>

@@ -1,0 +1,30 @@
+{
+  "cleanUrls": true,
+  "functions": {
+    "api/*.js": { "includeFiles": "db/**" }
+  },
+  "redirects": [
+    { "source": "/painel", "destination": "/admin", "permanent": false }
+  ],
+  "headers": [
+    {
+      "source": "/admin",
+      "headers": [
+        { "key": "X-Robots-Tag", "value": "noindex, nofollow" },
+        { "key": "Cache-Control", "value": "no-store" }
+      ]
+    },
+    {
+      "source": "/contrato",
+      "headers": [
+        { "key": "X-Robots-Tag", "value": "noindex, nofollow" },
+        { "key": "Cache-Control", "value": "no-store" },
+        { "key": "Permissions-Policy", "value": "camera=(self)" }
+      ]
+    },
+    {
+      "source": "/api/(.*)",
+      "headers": [ { "key": "X-Robots-Tag", "value": "noindex, nofollow" } ]
+    }
+  ]
+}

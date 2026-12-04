@@ -1,0 +1,64 @@
+-- Banco do painel (Neon Postgres). Não precisa rodar à mão: api/_db.js cria tudo sozinho na primeira chamada.
+-- Pode rodar de novo sem medo: só cria o que ainda não existe.
+
+-- métricas do site, anônimas: uma linha por página aberta (sem nome, e-mail ou IP)
+CREATE TABLE IF NOT EXISTS visitas (
+  pv text PRIMARY KEY, visitante text NOT NULL, sessao text NOT NULL,
+  criado_em timestamptz NOT NULL DEFAULT now(), atualizado_em timestamptz NOT NULL DEFAULT now(),
+  pagina text NOT NULL, origem text, referencia text, dispositivo text, so text, navegador text,
+  largura int, altura int, duracao_ms int NOT NULL DEFAULT 0, rolagem int NOT NULL DEFAULT 0,
+  secoes jsonb, cliques jsonb, marcos jsonb, converteu boolean NOT NULL DEFAULT false
+);
+CREATE INDEX IF NOT EXISTS visitas_criado ON visitas (criado_em);
+CREATE INDEX IF NOT EXISTS visitas_pagina ON visitas (pagina, criado_em);
+
+-- CLIENTES (quadro do painel). status: a-contatar | abordado | conversando | proposta | fechado | perdido
+CREATE TABLE IF NOT EXISTS clientes (
+  id serial PRIMARY KEY, nome text NOT NULL, status text NOT NULL DEFAULT 'a-contatar',
+  ordem double precision NOT NULL DEFAULT 0, contato text, telefone text, email text, instagram text,
+  site text, logo text, servico text, valor numeric(12,2), cobranca text NOT NULL DEFAULT 'mensal',
+  proximo_passo text, sobre text, criado_em timestamptz NOT NULL DEFAULT now(),
+  atualizado_em timestamptz NOT NULL DEFAULT now(), fechado_em timestamptz
+);
+CREATE INDEX IF NOT EXISTS clientes_status ON clientes (status, ordem);
+-- histórico de cada cliente: observações escritas e mudanças de status (tipo = 'nota' | 'status')
+CREATE TABLE IF NOT EXISTS cliente_notas (
+  id serial PRIMARY KEY, cliente_id int NOT NULL REFERENCES clientes(id) ON DELETE CASCADE,
+  tipo text NOT NULL DEFAULT 'nota', texto text NOT NULL, criado_em timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS cliente_notas_cliente ON cliente_notas (cliente_id, criado_em);
+
+-- CONTRATOS: modelos com campos {{Nome do campo}} que o painel vira formulário
+CREATE TABLE IF NOT EXISTS contrato_modelos (
+  id serial PRIMARY KEY, nome text NOT NULL, texto text NOT NULL, campos_pessoa jsonb NOT NULL DEFAULT '[]',
+  criado_em timestamptz NOT NULL DEFAULT now(), atualizado_em timestamptz NOT NULL DEFAULT now()
+);
+-- status: enviado | visto | revisao | assinado | cancelado. versao sobe a cada reenvio
+CREATE TABLE IF NOT EXISTS contratos (
+  id serial PRIMARY KEY, codigo text NOT NULL UNIQUE,
+  modelo_id int REFERENCES contrato_modelos(id) ON DELETE SET NULL,
+  cliente_id int REFERENCES clientes(id) ON DELETE SET NULL,
+  titulo text NOT NULL, texto text NOT NULL, campos jsonb NOT NULL DEFAULT '{}', campos_pessoa jsonb NOT NULL DEFAULT '[]',
+  respostas jsonb, nome text NOT NULL, email text NOT NULL, status text NOT NULL DEFAULT 'enviado',
+  versao int NOT NULL DEFAULT 1, pedido_revisao text, historico jsonb NOT NULL DEFAULT '[]',
+  criado_em timestamptz NOT NULL DEFAULT now(), visto_em timestamptz, assinado_em timestamptz,
+  assinante_nome text, cpf text, selfie text, assinatura text, hash text, ip text, aparelho text
+);
+CREATE INDEX IF NOT EXISTS contratos_criado ON contratos (criado_em DESC);
+
+-- PLANO DO ANO (aba Plano 2027 e projeção do Financeiro): dados do contrato de cada cliente
+ALTER TABLE clientes ADD COLUMN IF NOT EXISTS tipo text NOT NULL DEFAULT 'gestao';
+ALTER TABLE clientes ADD COLUMN IF NOT EXISTS nicho text;
+ALTER TABLE clientes ADD COLUMN IF NOT EXISTS dia_pagamento int;
+ALTER TABLE clientes ADD COLUMN IF NOT EXISTS inicio date;
+ALTER TABLE clientes ADD COLUMN IF NOT EXISTS fim date;
+ALTER TABLE clientes ADD COLUMN IF NOT EXISTS renova boolean NOT NULL DEFAULT true;
+-- metas, calendário, riscos, viagens e números da agência: um documento só, salvo pelo painel
+CREATE TABLE IF NOT EXISTS plano (
+  chave text PRIMARY KEY, dados jsonb NOT NULL, atualizado_em timestamptz NOT NULL DEFAULT now()
+);
+
+-- etapas do briefing: "Contatado" virou "Abordado" (A abordar → Abordado → Conversando → Proposta enviada → Fechou → Não agora)
+UPDATE clientes SET status = 'abordado' WHERE status = 'contatado';
+-- de onde veio o contato (site, instagram, indicação...)
+ALTER TABLE clientes ADD COLUMN IF NOT EXISTS origem text;
