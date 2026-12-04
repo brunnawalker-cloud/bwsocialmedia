@@ -12,7 +12,7 @@ CREATE TABLE IF NOT EXISTS visitas (
 CREATE INDEX IF NOT EXISTS visitas_criado ON visitas (criado_em);
 CREATE INDEX IF NOT EXISTS visitas_pagina ON visitas (pagina, criado_em);
 
--- CLIENTES (quadro do painel). status: a-contatar | contatado | proposta | fechado | perdido
+-- CLIENTES (quadro do painel). status: a-contatar | abordado | conversando | proposta | fechado | perdido
 CREATE TABLE IF NOT EXISTS clientes (
   id serial PRIMARY KEY, nome text NOT NULL, status text NOT NULL DEFAULT 'a-contatar',
   ordem double precision NOT NULL DEFAULT 0, contato text, telefone text, email text, instagram text,
@@ -57,3 +57,8 @@ ALTER TABLE clientes ADD COLUMN IF NOT EXISTS renova boolean NOT NULL DEFAULT tr
 CREATE TABLE IF NOT EXISTS plano (
   chave text PRIMARY KEY, dados jsonb NOT NULL, atualizado_em timestamptz NOT NULL DEFAULT now()
 );
+
+-- etapas do briefing: "Contatado" virou "Abordado" (A abordar → Abordado → Conversando → Proposta enviada → Fechou → Não agora)
+UPDATE clientes SET status = 'abordado' WHERE status = 'contatado';
+-- de onde veio o contato (site, instagram, indicação...)
+ALTER TABLE clientes ADD COLUMN IF NOT EXISTS origem text;
