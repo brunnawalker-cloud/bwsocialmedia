@@ -33,7 +33,7 @@
 .pt-alerta b{flex:none;font-family:var(--f-rotulo);font-weight:600;font-size:.78rem;letter-spacing:.1em;text-transform:uppercase;color:var(--laranja)}
 
 /* abas de status (celular e tablet) */
-.pt-colunas-tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));width:100%;margin-bottom:.8rem}
+.pt-colunas-tabs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));width:100%;margin-bottom:.8rem}
 .pt-colunas-tabs button{display:grid;gap:.1rem;padding:.45rem .2rem;letter-spacing:.04em;font-size:.68rem;line-height:1.1;text-align:center}
 .pt-colunas-tabs b{font-size:1.05rem;letter-spacing:0;font-variant-numeric:tabular-nums}
 
@@ -47,7 +47,8 @@
 .pt-coluna-cab h3::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--pt-cor,var(--tinta-2))}
 .pt-conta{margin-left:auto;min-width:24px;padding:.1rem .45rem;border-radius:3px;background:#2C171D;color:var(--tinta-2);font-family:var(--f-rotulo);font-weight:600;font-size:.78rem;text-align:center;font-variant-numeric:tabular-nums}
 .pt-col-a-contatar{--pt-cor:var(--tinta-2)}
-.pt-col-contatado{--pt-cor:#C48A97}
+.pt-col-abordado{--pt-cor:#C48A97}
+.pt-col-conversando{--pt-cor:#B5637A}
 .pt-col-proposta{--pt-cor:var(--laranja)}
 .pt-col-fechado{--pt-cor:var(--pt-verde)}
 .pt-col-perdido{--pt-cor:var(--erro)}
@@ -57,7 +58,7 @@
 
 @media (min-width:1000px){
   .pt-colunas-tabs{display:none!important}
-  .pt-quadro{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;align-items:start}
+  .pt-quadro{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;align-items:start}
   .pt-coluna{display:flex;min-height:420px}
   .pt-col-perdido .pt-card{opacity:.7}
 }
@@ -191,7 +192,8 @@
 .pt-st:hover{color:var(--off);border-color:#5A5560}
 .pt-st[aria-checked=true]{color:var(--preto);border-color:transparent;background:var(--pt-cor)}
 .pt-st-a-contatar{--pt-cor:var(--tinta)}
-.pt-st-contatado{--pt-cor:#C48A97}
+.pt-st-abordado{--pt-cor:#C48A97}
+.pt-st-conversando{--pt-cor:#B5637A}
 .pt-st-proposta{--pt-cor:var(--laranja)}
 .pt-st-fechado{--pt-cor:#7FD3A0}
 .pt-st-perdido{--pt-cor:var(--erro)}
