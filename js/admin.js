@@ -412,7 +412,7 @@
   });
 
   /* ---------- abas (menu flutuante) ---------- */
-  const ABAS = ['geral', 'trajeto', 'clientes', 'contratos', 'financeiro'];
+  const ABAS = ['geral', 'trajeto', 'clientes', 'contratos', 'financeiro', 'plano'];
   let aba = 'geral';
   function mostraAba(nova, rola = true) {
     aba = ABAS.includes(nova) ? nova : 'geral';

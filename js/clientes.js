@@ -316,8 +316,10 @@
     ficha.querySelectorAll('[data-campo]').forEach(i => {
       if (i.dataset.campo === 'nome') return;
       const k = i.dataset.campo, v = e[k] ?? '';
-      i.value = k === 'telefone' ? fone(v) : k === 'valor' ? (v === '' ? '' : Number(v).toLocaleString('pt-BR', { minimumFractionDigits: 2 })) : k === 'instagram' ? (v ? '@' + v : '') : k === 'cobranca' ? (v || 'mensal') : v;
+      if (i.type === 'checkbox') { i.checked = v !== false; return; }
+      i.value = k === 'inicio' || k === 'fim' ? String(v).slice(0, 7) : k === 'telefone' ? fone(v) : k === 'valor' ? (v === '' ? '' : Number(v).toLocaleString('pt-BR', { minimumFractionDigits: 2 })) : k === 'instagram' ? (v ? '@' + v : '') : k === 'cobranca' ? (v || 'mensal') : v;
     });
+    $('#pt-f-contrato-dados').hidden = e.status !== 'fechado';
     desenhaCanais(e);
     requestAnimationFrame(ajustaAlturas);
     const ig = $('#pt-f-ig');
@@ -448,7 +450,7 @@
 
   ficha.addEventListener('change', ev => {
     const i = ev.target.closest('[data-campo]'); if (!i) return;
-    muda({ [i.dataset.campo]: i.value });
+    muda({ [i.dataset.campo]: i.type === 'checkbox' ? i.checked : i.value });
   });
   $('#pt-f-status').addEventListener('click', ev => {
     const b = ev.target.closest('[data-status]'); if (!b) return;
@@ -492,6 +494,7 @@
     window.bwNovoContrato?.({ cliente_id: e.id, nome: e.contato?.split(/[·;(,]/)[0].trim() || e.nome, email: e.email || '', empresa: e.nome });
   });
   window.bwClientes = () => (carregou ? Promise.resolve(empresas) : carrega().then(() => empresas));
+  window.bwClientesRecarrega = () => carrega().then(() => empresas);
 
   // a mesma caixa de confirmação do painel (aparece por cima da ficha)
   async function confirma(titulo, texto, botao) {
