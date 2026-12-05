@@ -3,7 +3,7 @@
 import { db } from './_db.js';
 import { campos } from './clientes.js';
 
-const OQUE = ['Gestão completa', 'Vídeos avulsos', 'Consultoria', 'Identidade visual', 'Ainda não sei'];
+const OQUE = ['Gestão completa', 'Vídeos avulsos', 'Consultoria', 'Ainda não sei'];
 const limpa = (v, n) => (typeof v === 'string' ? v.replace(/[\u0000-\u001F‪-‮<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n) : '');
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
