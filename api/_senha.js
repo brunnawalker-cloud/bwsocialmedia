@@ -21,3 +21,20 @@ export async function liberado(req, res) {
   if (!process.env.DATABASE_URL) { res.status(503).json({ erro: 'Banco de dados não configurado.' }); return false; }
   return true;
 }
+
+// Painel da equipe (/equipe): entra com a senha das funcionárias (FUNCIONARIAS_SENHA) ou com a do painel da Brunna.
+// Devolve 'dona' (Brunna: aprova e gera link do cliente), 'equipe' ou false (já respondeu o erro).
+export async function papelEquipe(req, res) {
+  res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+  const enviada = (req.headers.authorization || '').replace(/^Bearer /, '');
+  const papel = senhaConfere(enviada, process.env.EQUIPE_SENHA) ? 'dona' : senhaConfere(enviada, process.env.FUNCIONARIAS_SENHA) ? 'equipe' : null;
+  if (!papel) {
+    if (!process.env.FUNCIONARIAS_SENHA && !process.env.EQUIPE_SENHA) { res.status(503).json({ erro: 'A senha da equipe ainda não foi configurada na Vercel (FUNCIONARIAS_SENHA).' }); return false; }
+    await new Promise(r => setTimeout(r, 1000));
+    res.status(401).json({ erro: 'Senha incorreta.' });
+    return false;
+  }
+  if (!process.env.DATABASE_URL) { res.status(503).json({ erro: 'Banco de dados não configurado.' }); return false; }
+  return papel;
+}
