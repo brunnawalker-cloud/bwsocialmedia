@@ -207,3 +207,15 @@ Após o período mínimo, caso a CONTRATANTE opte pela rescisão imediata, sem o
 E, por estarem de pleno acordo, as partes assinam o presente contrato eletronicamente.`,
 },
 ];
+
+// captação tem dois pacotes: 12 vídeos (6 por gravação) e 8 vídeos (4 por gravação)
+(() => {
+  const lista = window.bwModelosProntos, i = lista.findIndex(m => m.nome === 'Captação de conteúdo');
+  if (i < 0) return;
+  const base = lista[i];
+  const pacote = (videos, porGravacao) => ({
+    ...base, nome: `Captação · pacote de ${videos} vídeos`,
+    texto: base.texto.replace('{{Vídeos por mês=12}}', `{{Vídeos por mês=${videos}}}`).replace('{{Vídeos por gravação=6}}', `{{Vídeos por gravação=${porGravacao}}}`),
+  });
+  lista.splice(i, 1, pacote(12, 6), pacote(8, 4));
+})();

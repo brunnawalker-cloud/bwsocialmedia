@@ -412,20 +412,20 @@
   });
 
   /* ---------- abas (menu flutuante) ---------- */
-  const ABAS = ['geral', 'trajeto', 'clientes', 'contratos', 'financeiro', 'plano'];
+  const ABAS = ['geral', 'clientes', 'contratos', 'financeiro', 'plano'];
   let aba = 'geral';
   function mostraAba(nova, rola = true) {
     aba = ABAS.includes(nova) ? nova : 'geral';
     $$('.ad-bloco').forEach(b => { b.hidden = b.dataset.aba !== aba; });
     $$('.ad-ilha a').forEach(a => { if (a.dataset.aba === aba) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
     if (rola) scrollTo({ top: 0, behavior: reduz ? 'auto' : 'smooth' });
-    if (aba === 'trajeto') carregaTelas();
+    if (aba === 'geral') carregaTelas();
     ABAS.forEach(a => document.body.classList.toggle('na-' + a, a === aba));
     document.dispatchEvent(new CustomEvent('ad-aba', { detail: aba })); // clientes, contratos e financeiro carregam quando a aba abre
     if (dados) requestAnimationFrame(desenha); // gráficos só têm tamanho quando a aba aparece
   }
   $('.ad-ilha').addEventListener('click', e => {
-    const a = e.target.closest('a'); if (!a) return;
+    const a = e.target.closest('a'); if (!a || !a.dataset.aba) return; // "Equipe" abre outra página
     e.preventDefault();
     history.replaceState(null, '', '#' + a.dataset.aba);
     mostraAba(a.dataset.aba);
