@@ -6,6 +6,11 @@
 <meta name="color-scheme" content="light only">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Gestão de Social Mídia — Brunna Walker</title>
+<link rel="icon" type="image/png" href="/img/icone-64.png">
+<link rel="apple-touch-icon" href="/img/icone-180.png">
+<meta property="og:title" content="Gestão de Social Mídia — Brunna Walker">
+<meta property="og:image" content="https://www.brunnawalker.com.br/img/compartilhar.jpg">
+<meta name="theme-color" content="#F5EFDC">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400;0,6..96,500;1,6..96,400&family=Josefin+Sans:ital,wght@0,300;0,400;0,600;1,600;1,700&display=swap" rel="stylesheet">
@@ -321,9 +326,14 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:14px;
 footer .m{font-family:var(--serif);font-size:30px;letter-spacing:-.05em;text-transform:none;color:var(--ink)}
 
 
+/* logo oficial (máscara: pega a cor do texto) */
+.logo-img{display:block;background:currentColor;-webkit-mask:url(/img/logo-bw.png) center/contain no-repeat;mask:url(/img/logo-bw.png) center/contain no-repeat;aspect-ratio:600/422}
+.nav .logo-img{width:64px}
+footer .logo-img{width:54px;color:var(--ink)}
+
 /* ---------- OUTROS SERVIÇOS ---------- */
 .mais{display:grid;gap:14px;margin-top:44px}
-@media (min-width:800px){.mais{grid-template-columns:1fr 1fr}}
+.mais{max-width:760px}
 .mais article{border:1px solid var(--ink);padding:clamp(26px,4vw,40px);display:flex;flex-direction:column;gap:14px;transition:background .3s,color .3s}
 .mais article:hover{background:var(--wine);color:var(--on-wine)}
 .mais .k{font-size:12px;letter-spacing:.3em;text-transform:uppercase;color:var(--rose);font-weight:600}
@@ -398,7 +408,7 @@ footer a{color:inherit;text-underline-offset:.25em}
 <!-- HERO -->
 <section class="hero" id="hero">
   <div class="wrap">
-    <div class="nav"><span class="m">bw<span>.</span></span><a class="small wa" href="#">Falar comigo</a></div>
+    <div class="nav"><a href="/" class="logo-img" aria-label="Brunna Walker"></a><a class="small wa" href="#">Falar comigo</a></div>
     <div class="hero-grid">
       <div>
         <div class="kicker rv">Social mídia &amp; estrategista de conteúdo</div>
@@ -524,7 +534,7 @@ footer a{color:inherit;text-underline-offset:.25em}
     <p class="lead rv" style="margin-top:22px">Formatos de conteúdo validados + estratégia própria de gancho viral, aplicados com os meus clientes.</p>
     <div class="method rv" id="method">
       <span class="m-sub">Método exclusivo</span>
-      <span class="m-name">reel<em>Up</em></span>
+      <span class="m-name">Hook<em>Up</em></span>
       <span class="m-dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
     </div>
     <div class="svc rv">
@@ -535,7 +545,7 @@ footer a{color:inherit;text-underline-offset:.25em}
     </div>
 
     <div class="port-h rv">
-      <h3>Vídeos que viralizaram com o método <em>reelUp</em></h3>
+      <h3>Vídeos que viralizaram com o método <em>HookUp</em></h3>
       <small>Arraste para o lado · toque para assistir</small>
     </div>
     <div class="reel-row" id="reels"></div>
@@ -545,7 +555,7 @@ footer a{color:inherit;text-underline-offset:.25em}
 <!-- OUTROS SERVIÇOS -->
 <section class="pad" id="servicos">
   <div class="wrap">
-    <span class="pill rv">Outros serviços</span>
+    <span class="pill rv">Consultoria</span>
     <h2 class="h-it" style="margin-top:22px"><span class="clip"><span>Pra marca que quer</span></span><span class="clip"><span>começar <em>certo</em></span></span></h2>
     <div class="mais">
       <article class="rv">
@@ -553,12 +563,6 @@ footer a{color:inherit;text-underline-offset:.25em}
         <h3>Consultoria de Instagram</h3>
         <p>Uma sessão pra olhar o seu perfil com lupa: posicionamento, bio, destaques, linha editorial e o que gravar primeiro. Você sai com um plano de ação pra aplicar sozinho ou com a sua equipe.</p>
         <a class="btn ghost wa" data-msg="consultoria" href="#">Quero a consultoria <i>→</i></a>
-      </article>
-      <article class="rv">
-        <span class="k">Sob orçamento</span>
-        <h3>Identidade visual</h3>
-        <p>Logo, paleta, tipografia e o padrão dos posts, pra sua marca ser reconhecida no feed antes mesmo de lerem o nome.</p>
-        <a class="btn ghost wa" data-msg="identidade" href="#">Pedir orçamento <i>→</i></a>
       </article>
     </div>
   </div>
@@ -605,7 +609,7 @@ footer a{color:inherit;text-underline-offset:.25em}
         <label>WhatsApp<input name="whatsapp" type="tel" inputmode="tel" autocomplete="tel" maxlength="30" placeholder="(27) 99999-9999"></label>
         <label>Nicho<input name="nicho" maxlength="60" placeholder="Ex.: clínica, restaurante, advocacia"></label>
         <label>O que você procura
-          <select name="oque"><option>Gestão completa</option><option>Vídeos avulsos</option><option>Consultoria</option><option>Identidade visual</option><option>Ainda não sei</option></select>
+          <select name="oque"><option>Gestão completa</option><option>Vídeos avulsos</option><option>Consultoria</option><option>Ainda não sei</option></select>
         </label>
         <label class="full">Conta mais (opcional)<textarea name="mensagem" maxlength="800" rows="3"></textarea></label>
         <label class="hp" aria-hidden="true">Não preencha<input name="site_url" tabindex="-1" autocomplete="off"></label>
@@ -623,7 +627,7 @@ footer a{color:inherit;text-underline-offset:.25em}
       <div>
         <div class="k">Sob orçamento</div>
         <h3>Vídeos avulsos<span>/ somente produção de conteúdo</span></h3>
-        <p>Precisa só dos vídeos, sem a gestão do perfil? Roteiro, captação e edição com o método reelUp, com valor sob orçamento.</p>
+        <p>Precisa só dos vídeos, sem a gestão do perfil? Roteiro, captação e edição com o método HookUp, com valor sob orçamento.</p>
       </div>
       <a class="btn light wa" data-msg="avulso" href="#">Pedir orçamento <i>→</i></a>
     </div>
@@ -632,7 +636,7 @@ footer a{color:inherit;text-underline-offset:.25em}
 </main>
 
 <footer>
-  <div class="wrap"><span class="m">bw.</span><span>Brunna Walker · Social Mídia · Vila Velha, ES</span><a href="/privacidade">Política de privacidade</a></div>
+  <div class="wrap"><span class="logo-img" role="img" aria-label="Brunna Walker"></span><span>Brunna Walker · Social Mídia · Vila Velha, ES</span><a href="/privacidade">Política de privacidade</a></div>
 </footer>
 
 <script>
@@ -653,7 +657,7 @@ const CASES = [];
 (function(){
   const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
   const WA='https://wa.me/5527999756133?text=';
-  const msgs={gestao:'Oi Brunna! Vim pelo seu site e quero saber mais sobre a gestão de social media.',avulso:'Oi Brunna! Vim pelo seu site e quero um orçamento de produção de conteúdo avulsa.',consultoria:'Oi Brunna! Vim pelo seu site e quero saber da consultoria de Instagram.',identidade:'Oi Brunna! Vim pelo seu site e quero um orçamento de identidade visual.'};
+  const msgs={gestao:'Oi Brunna! Vim pelo seu site e quero saber mais sobre a gestão de social media.',avulso:'Oi Brunna! Vim pelo seu site e quero um orçamento de produção de conteúdo avulsa.',consultoria:'Oi Brunna! Vim pelo seu site e quero saber da consultoria de Instagram.'};
   document.querySelectorAll('.wa').forEach(a=>{a.href=WA+encodeURIComponent(msgs[a.dataset.msg||'gestao']);a.target='_blank';a.rel='noopener'});
 
   const mk=(sel,n,cls,delay)=>{const el=document.querySelector(sel);for(let i=0;i<n;i++){const d=document.createElement('i');d.style[cls]=delay(i);el.appendChild(d)}};
