@@ -78,9 +78,9 @@
 
       <!-- VISITAS -->
       <section class="ad-bloco" data-aba="geral" aria-labelledby="b-visitas">
-        <div class="ad-bloco-cab"><h2 id="b-visitas">Visitas</h2><p class="meta">Quem chega, de onde e por quanto tempo</p></div>
+        <div class="ad-bloco-cab"><h2 id="b-visitas">Site</h2><p class="meta">Quem visita, de onde vem e o que olha</p></div>
         <div class="ad-grade">
-          <article class="ad-card c7 ad-flex">
+          <article class="ad-card c12 ad-flex">
             <div class="ad-card-lado">
               <p class="ad-rotulo">Visitantes únicos</p>
               <p class="ad-grande"><span data-conta="visitantes">0</span></p>
@@ -88,7 +88,7 @@
             </div>
             <div class="ad-grafico" id="g-dias" aria-label="Visitantes por dia"></div>
           </article>
-          <article class="ad-card c5 ad-flex ad-col">
+          <article class="ad-card c5 ad-flex ad-col" hidden>
             <div class="ad-card-cab">
               <p class="ad-rotulo">Sessões por hora</p>
               <p class="ad-legenda"><span><i class="l-desktop"></i>Computador</span><span><i class="l-celular"></i>Celular</span></p>
@@ -98,8 +98,8 @@
 
           <article class="ad-card c12 ad-numeros">
             <div><p class="ad-rotulo">Tempo médio no site</p><p class="ad-medio" id="tempo-medio">0s</p></div>
-            <div><p class="ad-rotulo">Sessões</p><p class="ad-medio"><span data-conta="sessoes">0</span></p></div>
-            <div><p class="ad-rotulo">Páginas por sessão</p><p class="ad-medio" id="pps">0</p></div>
+            <div hidden><p class="ad-rotulo">Sessões</p><p class="ad-medio"><span data-conta="sessoes">0</span></p></div>
+            <div hidden><p class="ad-rotulo">Páginas por sessão</p><p class="ad-medio" id="pps">0</p></div>
             <div><p class="ad-rotulo">Saíram sem interagir</p><p class="ad-medio" id="rejeicao">0%</p></div>
             <div><p class="ad-rotulo">Rolagem média</p><p class="ad-medio" id="rolagem">0%</p></div>
           </article>
@@ -108,19 +108,19 @@
             <p class="ad-rotulo">Aparelhos</p>
             <div class="ad-rosca" id="g-aparelhos"></div>
           </article>
-          <article class="ad-card c4">
+          <article class="ad-card c4" hidden>
             <p class="ad-rotulo">Sistemas</p>
             <div class="ad-barras" id="g-sistemas"></div>
           </article>
-          <article class="ad-card c4">
+          <article class="ad-card c4" hidden>
             <p class="ad-rotulo">Navegadores e apps</p>
             <div class="ad-barras" id="g-navegadores"></div>
           </article>
-          <article class="ad-card c5">
+          <article class="ad-card c8">
             <p class="ad-rotulo">De onde vieram</p>
             <div class="ad-barras" id="g-origens"></div>
           </article>
-          <article class="ad-card c7">
+          <article class="ad-card c12">
             <p class="ad-rotulo">Páginas</p>
             <table class="ad-tabela ad-tabela-curta"><thead><tr><th>Página</th><th>Vistas</th><th>Tempo médio</th><th>Rolagem</th></tr></thead><tbody id="g-paginas"></tbody></table>
           </article>
@@ -128,18 +128,18 @@
       </section>
 
       <!-- TRAJETO -->
-      <section class="ad-bloco" data-aba="trajeto" aria-labelledby="b-trajeto" hidden>
-        <div class="ad-bloco-cab"><h2 id="b-trajeto">Trajeto</h2><p class="meta">Do primeiro olhar até o WhatsApp</p></div>
+      <section class="ad-bloco" data-aba="geral" aria-labelledby="b-trajeto">
+        <div class="ad-bloco-cab"><h2 id="b-trajeto">Caminho até você</h2><p class="meta">Do primeiro olhar até o pedido de contato</p></div>
         <div class="ad-grade">
-          <article class="ad-card c6">
-            <p class="ad-rotulo">Funil até o WhatsApp</p>
+          <article class="ad-card c12">
+            <p class="ad-rotulo">Funil até o contato</p>
             <ol class="ad-funil" id="g-funil"></ol>
           </article>
-          <article class="ad-card c6">
+          <article class="ad-card c6" hidden>
             <p class="ad-rotulo">Onde as pessoas param na home</p>
             <ol class="ad-secoes" id="g-secoes"></ol>
           </article>
-          <article class="ad-card c12 ad-flex ad-col">
+          <article class="ad-card c12 ad-flex ad-col" hidden>
             <div class="ad-card-cab">
               <p class="ad-rotulo">Cliques no WhatsApp por dia</p>
               <p class="ad-nota"><span id="ig-total">0</span> pessoas abriram o seu Instagram pelo site</p>
@@ -425,9 +425,6 @@
     <a href="#geral" data-aba="geral" aria-current="page">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Resultados</span>
     </a>
-    <a href="#trajeto" data-aba="trajeto">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></svg><span>Trajeto</span>
-    </a>
     <a href="#clientes" data-aba="clientes">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6.5 6.5 0 0 1 3.5 6"/></svg><span>Clientes</span><b class="ad-ilha-num" id="ilha-clientes" hidden>0</b>
     </a>
@@ -439,6 +436,9 @@
     </a>
     <a href="#plano" data-aba="plano">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg><span>Plano</span>
+    </a>
+    <a href="/equipe" class="ad-ilha-sai">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M8 4v16M13 9h4M13 13h4"/></svg><span>Equipe</span>
     </a>
   </nav>
 </div>
