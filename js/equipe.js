@@ -151,7 +151,7 @@
       <span class="eq-card-topo"><span class="eq-card-cli"><i style="--cor:${corDe(c.cliente_id)}"></i>${esc(k.nome)}</span><span class="eq-card-data${atrasado ? ' atrasado' : ''}">${dataCurta(c.data)}${c.hora ? ' · ' + esc(c.hora) : ''}</span></span>
       <b>${esc(c.titulo)}</b>
       ${ajusteDoCard(c)}
-      <span class="eq-card-pe">${vista !== 'todos' ? `<span class="eq-selo e-${c.etapa}"><i></i>${esc(nomeEtapa(c))}</span>` : c.etapa === 'aprovacao' && c.cliente_id !== null ? `<span class="eq-selo">${c.com_cliente ? 'com o cliente' : 'com a Brunna'}</span>` : ''}${c.formato ? `<span class="eq-selo">${esc(c.formato)}</span>` : ''}${c.video_url ? '<span class="eq-selo eq-selo-video">vídeo</span>' : ''}${c.links.length ? `<span class="eq-selo">${c.links.length} link${c.links.length === 1 ? '' : 's'}</span>` : ''}${atrasado ? '<span class="eq-selo eq-selo-ajuste">atrasado</span>' : ''}${c.responsavel ? `<span class="eq-ini" title="${esc(c.responsavel)}">${esc(iniciais(c.responsavel))}</span>` : ''}</span>
+      <span class="eq-card-pe">${vista !== 'todos' ? `<span class="eq-selo e-${c.etapa}"><i></i>${esc(nomeEtapa(c))}</span>` : c.etapa === 'aprovacao' && c.cliente_id !== null ? `<span class="eq-selo">${c.com_cliente ? 'com o cliente' : 'com a Brunna'}</span>` : ''}${c.formato ? `<span class="eq-selo">${esc(c.formato)}</span>` : ''}${c.video_url ? '<span class="eq-selo eq-selo-video">vídeo</span>' : ''}${c.links.length ? `<span class="eq-selo">${c.links.length} link${c.links.length === 1 ? '' : 's'}</span>` : ''}${atrasado ? '<span class="eq-selo eq-selo-ajuste">atrasado</span>' : ''}${c.roteiro_ok && ['pendente', 'producao'].includes(c.etapa) ? '<span class="eq-selo">roteiro aprovado</span>' : ''}${c.responsavel ? `<span class="eq-ini" title="${esc(c.responsavel)}">${esc(iniciais(c.responsavel))}</span>` : ''}</span>
     </button></li>`;
   }
   const FILTRO_VISTA = {
@@ -393,7 +393,10 @@
   const comOCliente = c => c.etapa === 'aprovacao' && c.com_cliente;
   function dadosPrevia() {
     const k = cliente(previaCli), meus = D.conteudos.filter(c => c.cliente_id === previaCli);
-    let pend = meus.filter(comOCliente), exemplo = false;
+    const h = new Date(), ini0 = `${h.getFullYear()}-${String(h.getMonth() + 1).padStart(2, '0')}-01`, f3 = new Date(h.getFullYear(), h.getMonth() + 3, 1);
+    const fim3 = `${f3.getFullYear()}-${String(f3.getMonth() + 1).padStart(2, '0')}-01`;
+    const roteiroPend = c => ['pendente', 'producao'].includes(c.etapa) && !c.roteiro_ok && c.data && c.data >= ini0 && c.data < fim3;
+    let pend = meus.filter(c => comOCliente(c) || roteiroPend(c)), exemplo = false;
     if (!pend.length) {
       const ini = `${mes.a}-${String(mes.m + 1).padStart(2, '0')}`;
       pend = meus.filter(c => !['aprovado', 'programado'].includes(c.etapa) && c.data && c.data.startsWith(ini)).slice(0, 6);
@@ -402,7 +405,7 @@
     }
     pend.sort((a, b) => String(a.data || '9').localeCompare(String(b.data || '9')));
     const ok = meus.filter(c => ['aprovado', 'programado'].includes(c.etapa)).slice(-8);
-    return { k, exemplo, n: pend.length, dados: { cliente: k.nome, itens: [...pend.map(c => ({ ...camposCliente(c), etapa: 'aprovacao' })), ...ok.map(c => ({ ...camposCliente(c), etapa: c.etapa }))], calendario: meus.filter(c => c.data).map(c => ({ data: c.data, hora: c.hora, formato: c.formato, titulo: c.titulo })) } };
+    return { k, exemplo, n: pend.length, dados: { cliente: k.nome, itens: [...pend.map(c => ({ ...camposCliente(c), etapa: 'aprovacao', fase: roteiroPend(c) ? 'roteiro' : 'final' })), ...ok.map(c => ({ ...camposCliente(c), etapa: c.etapa }))], calendario: meus.filter(c => c.data).map(c => ({ data: c.data, hora: c.hora, formato: c.formato, titulo: c.titulo })) } };
   }
   window.bwPreviaAprovar = () => dadosPrevia().dados;
   function desenhaPrevia() {

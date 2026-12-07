@@ -1,4 +1,4 @@
-// Página do cliente (/aprovar?c=código): um conteúdo por vez, aprova ou pede ajuste. Sem senha.
+// Página do cliente (/aprovar?c=código): primeiro o calendário do mês, depois aprova post por post (roteiro ou conteúdo pronto). Sem senha.
 // Com ?previa=1 dentro do painel da equipe, mostra os dados que o painel passar e não envia nada.
 (() => {
   const q = new URLSearchParams(location.search);
@@ -29,10 +29,10 @@
     const artes = (i.links || []).filter(l => l.url !== i.video_url).map(l => `<a class="ap-abrir ap-link" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.nome || (l.tipo === 'arte' ? 'Ver a arte' : 'Abrir no Drive'))} ↗</a>`).join('');
     const texto = (rot, t, abre) => t ? `<div class="ap-texto${!abre && t.length > 260 ? ' curto' : ''}"><b>${rot}</b><p>${esc(t)}</p>${!abre && t.length > 260 ? '<button type="button" class="ap-mais">ver tudo</button>' : ''}</div>` : '';
     const status = !r ? '' : r.acao === 'aprovar'
-      ? '<p class="ap-status ok">Aprovado ✓</p>'
+      ? `<p class="ap-status ok">${i.fase === 'roteiro' ? 'Roteiro aprovado ✓' : 'Aprovado ✓'}</p>`
       : `<p class="ap-status aj">Ajuste enviado para a equipe<small>“${esc(r.nota)}”</small></p>`;
     return `<article class="ap-item entra" data-id="${i.id}">
-      <div class="ap-topo">${i.formato ? `<span class="ap-selo">${esc(i.formato)}</span>` : ''}<span>${esc(quando(i.data, i.hora))}</span></div>
+      <div class="ap-topo">${i.fase === 'roteiro' ? '<span class="ap-selo ap-rot">Roteiro</span>' : ''}${i.formato ? `<span class="ap-selo">${esc(i.formato)}</span>` : ''}<span>${esc(quando(i.data, i.hora))}</span></div>
       <h2>${esc(i.titulo)}</h2>
       ${midia}
       ${artes ? `<div class="ap-links">${artes}</div>` : ''}
@@ -48,7 +48,8 @@
     $('#ap-barra i').style.width = total ? (feitos / total * 100) + '%' : '0';
     const f = faltam().length;
     $('#ap-sub').textContent = !total ? (cal.length ? 'Nada para aprovar agora. Veja abaixo o que vai ao ar em cada dia.' : 'Tudo em dia por aqui. Quando tiver conteúdo novo, ele aparece neste link.')
-      : f ? `${f} conteúdo${f === 1 ? '' : 's'} esperando você · toque em Aprovar ou Ajustar` : 'Tudo respondido. Obrigada!';
+      : f ? `${f} post${f === 1 ? '' : 's'} para aprovar. Veja o calendário e depois aprove um por um, aqui embaixo.` : 'Tudo respondido. Obrigada!';
+    $('#ap-aprovar').hidden = !total; $('#ap-ir').hidden = !f;
 
     $('#ap-pontos').innerHTML = total > 1 ? fila.map((id, n) => {
       const r = resp[id];
@@ -65,7 +66,7 @@
     } else $('#ap-palco').innerHTML = cartao(atual()) + (!f ? '<button type="button" class="ap-tudo" data-resumo>Voltar ao resumo</button>' : '');
 
     const pend = !fim && total && !resp[fila[pos]];
-    $('#ap-acoes').hidden = !pend;
+    temAcao = !!pend; $('#ap-acoes').hidden = !(temAcao && vendoPalco);
     const tudo = $('#ap-tudo');
     tudo.hidden = f < 2; tudo.classList.remove('confirma'); tudo.textContent = `Aprovar todos os ${f} de uma vez`;
 
@@ -73,7 +74,7 @@
     const det = $('#ap-feitos');
     det.hidden = !antigos.length;
     det.querySelector('summary').textContent = `Aprovados recentemente (${antigos.length})`;
-    det.querySelector('ul').innerHTML = antigos.map(i => `<li>${esc(i.titulo)}<span>${i.etapa === 'programado' ? 'programado' : 'aprovado'} ✓</span></li>`).join('');
+    det.querySelector('ul').innerHTML = antigos.map(i => `<li>${esc(i.titulo)}<span>${i.fase === 'roteiro' ? 'roteiro aprovado' : i.etapa === 'programado' ? 'programado' : 'aprovado'} ✓</span></li>`).join('');
   }
 
   // ——— calendário do mês: só o que vai ao ar em cada dia (sem status nem pendências) ———
@@ -128,7 +129,13 @@
     try { const r = await fetch('/api/aprovar?c=' + encodeURIComponent(codigo), { cache: 'no-store' }); if (r.ok) poeCal((await r.json()).calendario); } catch {}
   });
 
-  function vai(n) { revendo = !faltam().length; pos = Math.max(0, Math.min(fila.length - 1, n)); desenha(); scrollTo({ top: 0, behavior: 'smooth' }); }
+  // os botões Aprovar/Ajustar só aparecem quando o post está na tela (enquanto vê o calendário, não)
+  let temAcao = false, vendoPalco = false;
+  if ('IntersectionObserver' in window) new IntersectionObserver(es => { vendoPalco = es.some(e => e.isIntersecting); $('#ap-acoes').hidden = !(temAcao && vendoPalco); }).observe($('#ap-palco'));
+  else vendoPalco = true;
+  const irAprovar = () => $('#ap-aprovar').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  $('#ap-ir').addEventListener('click', irAprovar);
+  function vai(n) { revendo = !faltam().length; pos = Math.max(0, Math.min(fila.length - 1, n)); desenha(); irAprovar(); }
   function proximo() {
     const f = faltam(); if (!f.length) { revendo = false; return desenha(); }
     const depois = fila.slice(pos + 1).find(id => !resp[id]) ?? f[0];
@@ -203,7 +210,9 @@
   function comeca(j) {
     $('#ap-titulo').textContent = `Oi, ${j.cliente}!`;
     itens = j.itens || [];
-    fila = itens.filter(i => i.etapa === 'aprovacao').map(i => i.id);
+    // espera resposta: conteúdo pronto mandado para ele, ou roteiro do mês ainda não aprovado; na ordem do calendário
+    fila = itens.filter(i => i.etapa === 'aprovacao' || (i.fase === 'roteiro' && !i.roteiro_ok))
+      .sort((a, b) => String(a.data || '9').localeCompare(String(b.data || '9')) || String(a.hora || '').localeCompare(String(b.hora || ''))).map(i => i.id);
     pos = 0; poeCal(j.calendario); desenha();
   }
 
