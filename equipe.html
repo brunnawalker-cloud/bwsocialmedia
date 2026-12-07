@@ -62,6 +62,7 @@
       <!-- QUADRO -->
       <section class="ad-bloco" data-aba="quadro" aria-labelledby="b-quadro">
         <div class="ad-bloco-cab"><h2 id="b-quadro">Quadro geral</h2><p class="meta">Arraste o cartão para o status certo, ou abra e escolha</p></div>
+        <div class="eq-drive" id="q-drive" hidden></div>
         <div class="eq-vistas" id="vistas" role="tablist" aria-label="Filtrar o quadro"></div>
         <div class="eq-quadro" id="quadro"></div>
       </section>
@@ -80,6 +81,12 @@
           <div class="eq-eqp-cab"><p class="ad-rotulo">Pendências da equipe</p><button type="button" class="ad-botao" id="eqp-config">Quem faz o quê</button></div>
           <p class="ad-nota">Sai sozinho do cronograma: cada conteúdo vai para quem faz aquele formato (ou para quem está como responsável), com prazo até a data do post.</p>
           <div class="eq-eqp-cols" id="eqp"></div>
+        </article>
+        <article class="ad-card eq-eqp" id="rend-card" hidden>
+          <div class="eq-eqp-cab"><p class="ad-rotulo">Rendimento da equipe</p>
+            <div class="eq-rend-mes"><button type="button" class="ad-botao" id="rend-ant" aria-label="Mês anterior">‹</button><b id="rend-mes"></b><button type="button" class="ad-botao" id="rend-prox" aria-label="Próximo mês">›</button></div></div>
+          <p class="ad-nota">Os números saem sozinhos do quadro: o que era de cada uma no mês, quanto foi entregue (mandado para aprovação) até a data do post e quantos voltaram com ajuste. A nota de 0 a 10 é sua, e só você vê.</p>
+          <div class="eq-eqp-cols" id="rend"></div>
         </article>
         <div class="eq-pend-grade">
           <article class="ad-card">

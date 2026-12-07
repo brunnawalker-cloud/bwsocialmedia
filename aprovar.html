@@ -95,6 +95,32 @@
   details.ap-feitos li span{margin-left:auto;color:#1F5F3A;white-space:nowrap;font-size:.8rem}
   .ap-toque{position:fixed;left:50%;top:1rem;transform:translate(-50%,-150%);z-index:20;padding:.6rem 1.1rem;border-radius:99px;background:var(--off);color:#FBF7EE;font-weight:600;font-size:.9rem;transition:transform .3s}
   .ap-toque.mostra{transform:translate(-50%,0)}
+
+  .ap-cal{display:grid;gap:.7rem;padding:1.1rem;border-radius:24px;background:#fff;border:1px solid var(--linha)}
+  .ap-cal-cab{display:grid;grid-template-columns:40px 1fr 40px;align-items:center;gap:.4rem;text-align:center}
+  .ap-cal-cab h2{font-size:1.45rem;line-height:1.1}
+  .ap-cal-cab h2 small{display:block;font:600 .7rem var(--f-rotulo);letter-spacing:.18em;text-transform:uppercase;color:var(--tinta-2);margin-bottom:.15rem}
+  .ap-cal-cab button{width:40px;height:40px;border-radius:50%;border:1px solid var(--borda-forte);background:#fff;color:var(--tinta);font-size:1.3rem;cursor:pointer;line-height:1}
+  .ap-cal-cab button:disabled{opacity:.3;cursor:default}
+  .ap-cal-nota{color:var(--tinta-2);font-size:.85rem;text-align:center}
+  .ap-cal-grade{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+  .ap-cal-grade span{font:600 .68rem var(--f-rotulo);color:var(--tinta-2);text-align:center;padding-bottom:.2rem}
+  .ap-cal-grade button{aspect-ratio:1;border:0;border-radius:10px;background:transparent;color:var(--tinta-2);font:inherit;font-size:.88rem;display:grid;place-items:center;align-content:center;gap:2px;padding:0}
+  .ap-cal-grade button.tem{background:var(--sup-2);color:var(--tinta);font-weight:700;cursor:pointer}
+  .ap-cal-grade button.hoje{outline:2px solid var(--off);outline-offset:-2px}
+  .ap-cal-grade button i{display:flex;gap:2px;height:5px}
+  .ap-cal-grade button i b{width:5px;height:5px;border-radius:50%;background:var(--off)}
+  .ap-cal-lista{list-style:none;margin:0;padding:0;display:grid;gap:.5rem}
+  .ap-cal-lista li{display:grid;grid-template-columns:52px 1fr;gap:.7rem;align-items:start;padding:.65rem .75rem;border-radius:14px;background:var(--sup-3);border:1px solid var(--linha);scroll-margin-top:1rem}
+  .ap-cal-lista li.passou{opacity:.55}
+  .ap-cal-lista li.pisca{animation:pisca 1.2s}
+  @keyframes pisca{30%{background:#F6E3C8}}
+  .ap-cal-lista time{display:grid;text-align:center;line-height:1.05;font:600 .7rem var(--f-rotulo);letter-spacing:.1em;text-transform:uppercase;color:var(--tinta-2)}
+  .ap-cal-lista time b{font-family:var(--f-display);font-weight:500;font-size:1.6rem;letter-spacing:0;color:var(--tinta)}
+  .ap-cal-lista p{display:flex;flex-wrap:wrap;gap:.25rem .45rem;align-items:baseline;font-size:.95rem;line-height:1.35}
+  .ap-cal-lista p + p{margin-top:.35rem}
+  .ap-cal-lista p small{color:var(--tinta-2);font-size:.8rem}
+  .ap-cal-vazio{text-align:center;color:var(--tinta-2);font-size:.9rem;padding:.4rem 0}
 </style>
 </head>
 <body class="pg-admin">
@@ -110,6 +136,16 @@
   <div class="ap-palco" id="ap-palco" aria-live="polite"></div>
   <button type="button" class="ap-tudo" id="ap-tudo" hidden></button>
   <details class="ap-feitos" id="ap-feitos" hidden><summary></summary><ul></ul></details>
+  <section class="ap-cal" id="ap-cal" hidden aria-labelledby="ap-cal-tit">
+    <div class="ap-cal-cab">
+      <button type="button" id="ap-cal-ant" aria-label="Mês anterior">‹</button>
+      <h2 id="ap-cal-tit"><small>Calendário de posts</small><span id="ap-cal-mes"></span></h2>
+      <button type="button" id="ap-cal-prox" aria-label="Próximo mês">›</button>
+    </div>
+    <p class="ap-cal-nota">O que vai ao ar em cada dia. Quando a equipe muda o calendário, muda aqui também.</p>
+    <div class="ap-cal-grade" id="ap-cal-grade" aria-hidden="true"></div>
+    <ol class="ap-cal-lista" id="ap-cal-lista"></ol>
+  </section>
 </main>
 
 <div class="ap-acoes" id="ap-acoes" hidden><div>
