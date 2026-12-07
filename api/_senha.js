@@ -2,17 +2,25 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 
 const hash = s => createHash('sha256').update(String(s)).digest();
+// tira espaços e quebras de linha das pontas (comuns ao colar a senha na Vercel ou no celular)
+const limpa = s => String(s ?? '').normalize('NFC').trim();
 export function senhaConfere(enviada, certa) {
+  enviada = limpa(enviada); certa = limpa(certa);
   if (!certa || !enviada) return false;
   return timingSafeEqual(hash(enviada), hash(certa));
+}
+// o navegador manda a senha codificada (assim acento e ç funcionam); senhas antigas sem código continuam valendo
+function senhaDoPedido(req) {
+  const bruta = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
+  try { return decodeURIComponent(bruta); } catch { return bruta; }
 }
 
 // Usado no começo de toda rota do painel. Responde 401 (com atraso, para frear chute) ou 503 e devolve false.
 export async function liberado(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   res.setHeader('X-Robots-Tag', 'noindex, nofollow');
-  if (!process.env.EQUIPE_SENHA) { res.status(503).json({ erro: 'A senha do painel ainda não foi configurada na Vercel (EQUIPE_SENHA).' }); return false; }
-  const enviada = (req.headers.authorization || '').replace(/^Bearer /, '');
+  if (!limpa(process.env.EQUIPE_SENHA)) { res.status(503).json({ erro: 'A senha do painel ainda não foi configurada na Vercel (EQUIPE_SENHA).' }); return false; }
+  const enviada = senhaDoPedido(req);
   if (!senhaConfere(enviada, process.env.EQUIPE_SENHA)) {
     await new Promise(r => setTimeout(r, 1000));
     res.status(401).json({ erro: 'Senha incorreta.' });
@@ -27,7 +35,7 @@ export async function liberado(req, res) {
 export async function papelEquipe(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   res.setHeader('X-Robots-Tag', 'noindex, nofollow');
-  const enviada = (req.headers.authorization || '').replace(/^Bearer /, '');
+  const enviada = senhaDoPedido(req);
   const papel = senhaConfere(enviada, process.env.EQUIPE_SENHA) ? 'dona' : senhaConfere(enviada, process.env.FUNCIONARIAS_SENHA) ? 'equipe' : null;
   if (!papel) {
     if (!process.env.FUNCIONARIAS_SENHA && !process.env.EQUIPE_SENHA) { res.status(503).json({ erro: 'A senha da equipe ainda não foi configurada na Vercel (FUNCIONARIAS_SENHA).' }); return false; }
