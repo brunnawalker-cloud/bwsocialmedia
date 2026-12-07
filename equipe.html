@@ -73,6 +73,7 @@
           <button type="button" class="ad-botao" id="mes-ant" aria-label="Mês anterior">‹</button>
           <button type="button" class="ad-botao" id="mes-hoje">Hoje</button>
           <button type="button" class="ad-botao" id="mes-prox" aria-label="Próximo mês">›</button>
+          <button type="button" class="ad-botao eq-ver-cliente" id="ver-previa">Ver como o cliente vê</button>
         </div>
         <div class="eq-cal" id="cal"></div>
         <div class="eq-legenda" id="legenda"></div>
@@ -206,6 +207,19 @@
     </div>
     <div class="eq-ficha-pe"><span style="flex:1"></span><button type="submit" class="btn btn-laranja btn-sem-seta">Voltar para a equipe</button></div>
   </form>
+</dialog>
+
+<!-- prévia da página de aprovação do cliente -->
+<dialog class="eq-ficha eq-previa-dlg" id="previa" aria-labelledby="p-tit">
+  <div class="eq-ficha-cab"><h3 id="p-tit" style="flex:1;font-size:1.7rem">Como o cliente vê</h3><button type="button" class="eq-fechar" data-fecha aria-label="Fechar">×</button></div>
+  <div class="eq-previa-corpo">
+    <div class="eq-previa-lado">
+      <label class="campo"><span>Cliente</span><select id="p-cliente"></select></label>
+      <p class="eq-previa-nota" id="p-nota"></p>
+      <div class="eq-previa-acoes" id="p-acoes"></div>
+    </div>
+    <div class="eq-celular"><iframe id="p-tela" title="Prévia da página de aprovação"></iframe></div>
+  </div>
 </dialog>
 
 <div class="eq-aviso" id="aviso" role="status" aria-live="polite"></div>
