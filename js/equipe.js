@@ -285,6 +285,50 @@
   $('#mes-prox').addEventListener('click', () => vaiMes(1));
   $('#mes-hoje').addEventListener('click', () => { const d = new Date(); mes = { a: d.getFullYear(), m: d.getMonth() }; desenhaCalendario(); });
 
+  // ——— prévia da página que o cliente recebe ———
+  let previaCli = 0;
+  const camposCliente = c => ({ id: c.id, data: c.data, hora: c.hora, formato: c.formato, titulo: c.titulo, legenda: c.legenda, roteiro: c.roteiro, video_url: c.video_url });
+  function dadosPrevia() {
+    const k = cliente(previaCli), meus = D.conteudos.filter(c => c.cliente_id === previaCli);
+    let pend = meus.filter(c => c.etapa === 'cliente'), exemplo = false;
+    if (!pend.length) {
+      const ini = `${mes.a}-${String(mes.m + 1).padStart(2, '0')}`;
+      pend = meus.filter(c => c.etapa !== 'aprovado' && c.etapa !== 'postado' && c.data && c.data.startsWith(ini)).slice(0, 6);
+      if (!pend.length) pend = meus.filter(c => c.etapa !== 'aprovado' && c.etapa !== 'postado').slice(0, 6);
+      exemplo = pend.length > 0;
+    }
+    pend.sort((a, b) => String(a.data || '9').localeCompare(String(b.data || '9')));
+    const ok = meus.filter(c => c.etapa === 'aprovado' || c.etapa === 'postado').slice(-8);
+    return { k, exemplo, n: pend.length, dados: { cliente: k.nome, itens: [...pend.map(c => ({ ...camposCliente(c), etapa: 'cliente' })), ...ok.map(c => ({ ...camposCliente(c), etapa: c.etapa }))] } };
+  }
+  window.bwPreviaAprovar = () => dadosPrevia().dados;
+  function desenhaPrevia() {
+    const { k, exemplo, n } = dadosPrevia();
+    $('#p-cliente').value = previaCli;
+    $('#p-nota').innerHTML = !n ? `Nada de ${esc(k.nome)} para mostrar ainda. Crie conteúdos no quadro ou suba o cronograma.`
+      : exemplo ? `Nenhum conteúdo de ${esc(k.nome)} está com o cliente agora, então a prévia usa ${n === 1 ? 'o conteúdo' : `os ${n} conteúdos`} do mês como exemplo. Pode clicar à vontade: nada é enviado.`
+      : `${n} conteúdo${n === 1 ? '' : 's'} esperando ${esc(k.nome)}. Pode clicar à vontade: nada é enviado.`;
+    $('#p-acoes').innerHTML = k.aprovacao_codigo
+      ? `<button type="button" class="ad-botao" data-copia-link="${k.id}">Copiar link</button><a class="ad-botao" href="${esc(linkDe(k))}" target="_blank" rel="noopener">Abrir o link de verdade</a>`
+      : (dona() ? `<button type="button" class="ad-botao" data-cria-link="${k.id}">Criar link</button>` : '<small>A Brunna cria o link na aba Clientes</small>');
+    $('#p-tela').src = '/aprovar?previa=1&t=' + Date.now();
+  }
+  $('#ver-previa').addEventListener('click', () => {
+    if (!D.clientes.length) return aviso('Nenhum cliente atual ainda.', true);
+    $('#p-cliente').innerHTML = D.clientes.map(c => `<option value="${c.id}">${esc(c.nome)}</option>`).join('');
+    previaCli = +filtro || (D.clientes.find(c => D.conteudos.some(x => x.cliente_id === c.id && x.etapa === 'cliente')) || D.clientes[0]).id;
+    desenhaPrevia(); $('#previa').showModal();
+  });
+  $('#p-cliente').addEventListener('change', ev => { previaCli = +ev.target.value; desenhaPrevia(); });
+  $('#p-acoes').addEventListener('click', async ev => {
+    const cp = ev.target.closest('[data-copia-link]'), cr = ev.target.closest('[data-cria-link]');
+    if (cp) { const c = cliente(+cp.dataset.copiaLink); try { await navigator.clipboard.writeText(linkDe(c)); aviso('Link copiado'); } catch { prompt('Copie o link:', linkDe(c)); } }
+    if (cr) {
+      try { const { codigo } = await api(`?acao=link&cliente=${cr.dataset.criaLink}`, { method: 'POST', body: {} }); cliente(+cr.dataset.criaLink).aprovacao_codigo = codigo; desenhaClientes(); desenhaPrevia(); aviso('Link criado'); }
+      catch (e) { aviso(e.message, true); }
+    }
+  });
+
   // ——— cronogramas (PDF) ———
   function desenhaCronoClientes() {
     const s = $('#crono-cliente'), atual = s.value;
