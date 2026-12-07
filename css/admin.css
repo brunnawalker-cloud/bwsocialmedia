@@ -206,3 +206,7 @@ body.pg-admin::after{display:none} /* sem o grão do site: o painel é para ler 
   .ad-periodo button{flex:1;padding-inline:.4rem}
   .ad-numeros>div:nth-child(odd){padding-left:0;border-left:0}
 }
+
+/* Drive da agência no topo */
+.ad-drive{display:inline-flex;gap:.3rem}
+.ad-drive a.ad-botao{text-decoration:none;white-space:nowrap}

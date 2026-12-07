@@ -287,3 +287,30 @@
 .eq-qf-formatos{display:flex;flex-wrap:wrap;gap:.4rem}
 .eq-qf-formatos label{display:inline-flex;align-items:center;gap:.4rem;padding:.45rem .75rem;border:1px solid var(--linha);border-radius:99px;background:#fff;font-size:.86rem;cursor:pointer}
 .eq-qf-formatos input{width:18px;height:18px;accent-color:#3D0E18}
+
+/* ——— Drive no quadro ——— */
+.eq-drive{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin:-.2rem 0 .9rem}
+.eq-drive[hidden]{display:none}
+.eq-drive .btn{gap:.5rem;text-decoration:none}
+.eq-drive svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
+.eq-drive small{color:var(--tinta-2)}
+.eq-links li .ad-botao{text-decoration:none}
+
+/* ——— rendimento da equipe ——— */
+.eq-rend-mes{display:flex;align-items:center;gap:.5rem}
+.eq-rend-mes b{min-width:9.5em;text-align:center;text-transform:capitalize}
+.eq-rend-col{display:grid;gap:.6rem;padding:.9rem;border:1px solid var(--linha);border-radius:16px;background:#fff}
+.eq-rend-col header{display:flex;align-items:center;gap:.6rem}
+.eq-rend-nums{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.eq-rend-nums div{display:grid;place-items:center;padding:.5rem .2rem;border-radius:12px;background:var(--sup-1);text-align:center}
+.eq-rend-nums b{font-size:1.25rem;line-height:1.1}
+.eq-rend-nums b span{font-size:.8rem;color:var(--tinta-2);font-weight:600}
+.eq-rend-nums small{font-size:.7rem;color:var(--tinta-2);line-height:1.2}
+.eq-rend-nums .ruim b{color:#C0392B}
+.eq-rend-barra{height:6px;border-radius:99px;background:#EFE5D6;overflow:hidden}
+.eq-rend-barra i{display:block;height:100%;border-radius:inherit;background:#2E7D4F}
+.eq-rend-tar,.eq-rend-aviso{font-size:.82rem;color:var(--tinta-2);margin:0}
+.eq-rend-col label{display:grid;gap:.25rem;font-size:.8rem;color:var(--tinta-2)}
+.eq-rend-col input,.eq-rend-col textarea{width:100%;padding:.55rem .7rem;border-radius:10px;border:1px solid var(--borda-forte);background:#fff;font:inherit;font-size:1rem;color:var(--tinta)}
+.eq-rend-col input{max-width:7em;font-size:1.3rem;font-weight:700}
+.eq-rend-col textarea{resize:vertical;min-height:58px}
