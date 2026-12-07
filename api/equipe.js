@@ -13,6 +13,9 @@
 //                                         → pendências (checklist); repetida aberta não duplica, e "feito" marca a que já existe
 //   PATCH  ?pendencia=1 { feito, texto, prazo, responsavel, cliente_id, por } → muda/ticka a pendência
 //   DELETE ?pendencia=1                   → tira a pendência
+//   PATCH  ?cliente=1 { drive_url }       → link do Drive do cliente (só a Brunna)
+//   POST   ?acao=drive { url }            → link do Drive da agência (só a Brunna)
+//   POST   ?acao=pontos { pessoa_id, mes, pontos, nota } → nota do mês de cada pessoa (só a Brunna)
 import { randomBytes } from 'node:crypto';
 import { papelEquipe } from './_senha.js';
 import { db } from './_db.js';
@@ -74,18 +77,21 @@ export default async function handler(req, res) {
 
   try {
     if (req.method === 'GET') {
-      const [pessoas, clientes, conteudos, chamados, pendencias] = await Promise.all([
+      const [pessoas, clientes, conteudos, chamados, pendencias, pontos, drive] = await Promise.all([
         sql`SELECT id, nome, telefone, formatos FROM equipe_pessoas WHERE ativo ORDER BY nome`,
-        sql`SELECT id, nome, instagram, nicho, tipo, logo, telefone, contato, aprovacao_codigo FROM clientes WHERE status = 'fechado' AND (fim IS NULL OR fim >= date_trunc('month', now())) ORDER BY nome`,
+        sql`SELECT id, nome, instagram, nicho, tipo, logo, telefone, contato, aprovacao_codigo, drive_url FROM clientes WHERE status = 'fechado' AND (fim IS NULL OR fim >= date_trunc('month', now())) ORDER BY nome`,
         sql.query(`SELECT ${SAIDA} FROM conteudos c LEFT JOIN clientes k ON k.id = c.cliente_id
                    WHERE (c.cliente_id IS NULL OR k.status = 'fechado') AND (c.data IS NULL OR c.data >= now() - interval '120 days' OR c.etapa <> 'programado')
                    ORDER BY c.data NULLS LAST, c.hora NULLS LAST, c.id`),
         papel === 'dona' ? sql`SELECT count(*)::int AS n FROM chamados WHERE NOT resolvido` : [{ n: 0 }],
         sql.query(`SELECT ${PEND} FROM pendencias WHERE NOT feito OR feito_em > now() - interval '14 days' ORDER BY feito, prazo NULLS LAST, id`),
+        // rendimento e Drive da agência: só a Brunna vê
+        papel === 'dona' ? sql`SELECT pessoa_id, mes, pontos::float AS pontos, nota FROM equipe_pontos WHERE mes >= to_char(now() - interval '13 months', 'YYYY-MM')` : [],
+        papel === 'dona' ? sql`SELECT dados->>'url' AS url FROM plano WHERE chave = 'drive_agencia'` : [],
       ]);
       // o WhatsApp da equipe só aparece para a Brunna
       if (papel !== 'dona') pessoas.forEach(p => { p.telefone = null; });
-      return res.status(200).json({ papel, etapas: ETAPAS, pessoas, clientes, conteudos, pendencias, chamados_abertos: chamados[0].n });
+      return res.status(200).json({ papel, etapas: ETAPAS, pessoas, clientes, conteudos, pendencias, pontos, drive_agencia: drive[0]?.url || null, chamados_abertos: chamados[0].n });
     }
 
     if (req.method === 'POST' && acao === 'pessoa') {
@@ -108,6 +114,39 @@ export default async function handler(req, res) {
       if (papel !== 'dona') return res.status(403).json({ erro: 'Só a Brunna tira alguém da equipe.' });
       await sql`UPDATE equipe_pessoas SET ativo = false WHERE id = ${Number(pessoa)}`;
       return res.status(200).json({ ok: true });
+    }
+
+    // Drive: de cada cliente (botão no quadro dele) e da agência (quadro da Brunna e /admin)
+    if (req.method === 'PATCH' && cliente) {
+      if (papel !== 'dona') return res.status(403).json({ erro: 'Só a Brunna muda o link do Drive.' });
+      const url = b.drive_url ? link(b.drive_url) : null;
+      if (b.drive_url && !url) return res.status(400).json({ erro: 'Cole o link completo do Drive (começa com https://).' });
+      const [c] = await sql`UPDATE clientes SET drive_url = ${url} WHERE id = ${Number(cliente)} RETURNING id, drive_url`;
+      if (!c) return res.status(404).json({ erro: 'Cliente não encontrado.' });
+      return res.status(200).json({ cliente: c });
+    }
+    if (req.method === 'POST' && acao === 'drive') {
+      if (papel !== 'dona') return res.status(403).json({ erro: 'Só a Brunna muda o link do Drive.' });
+      const url = b.url ? link(b.url) : null;
+      if (b.url && !url) return res.status(400).json({ erro: 'Cole o link completo do Drive (começa com https://).' });
+      await sql`INSERT INTO plano (chave, dados) VALUES ('drive_agencia', ${JSON.stringify({ url })}::jsonb)
+                ON CONFLICT (chave) DO UPDATE SET dados = EXCLUDED.dados, atualizado_em = now()`;
+      return res.status(200).json({ url });
+    }
+
+    // rendimento: nota do mês de cada pessoa (0 a 10, vazio tira a nota)
+    if (req.method === 'POST' && acao === 'pontos') {
+      if (papel !== 'dona') return res.status(403).json({ erro: 'Só a Brunna dá a nota.' });
+      const mes = typeof b.mes === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(b.mes) ? b.mes : null;
+      if (!mes) return res.status(400).json({ erro: 'Mês inválido.' });
+      const n = b.pontos === null || b.pontos === undefined || b.pontos === '' ? null : Number(b.pontos);
+      if (n !== null && !(n >= 0 && n <= 10)) return res.status(400).json({ erro: 'A nota vai de 0 a 10.' });
+      const pid = Number(b.pessoa_id);
+      if (!(await sql`SELECT 1 FROM equipe_pessoas WHERE id = ${pid}`).length) return res.status(404).json({ erro: 'Pessoa não encontrada.' });
+      const [p] = await sql`INSERT INTO equipe_pontos (pessoa_id, mes, pontos, nota) VALUES (${pid}, ${mes}, ${n === null ? null : Math.round(n * 10) / 10}, ${limpa(b.nota, 1000)})
+        ON CONFLICT (pessoa_id, mes) DO UPDATE SET pontos = EXCLUDED.pontos, nota = EXCLUDED.nota, atualizado_em = now()
+        RETURNING pessoa_id, mes, pontos::float AS pontos, nota`;
+      return res.status(200).json({ ponto: p });
     }
 
     if (req.method === 'POST' && acao === 'link') {

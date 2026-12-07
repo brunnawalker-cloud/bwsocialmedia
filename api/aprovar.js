@@ -1,5 +1,6 @@
 // Aprovação do cliente (/aprovar?c=...). Público, sem senha: o código longo do link é a chave.
 //   GET  ?c=codigo                                  → nome do cliente, os conteúdos "Em aprovação" mandados para ele e os aprovados
+//        + calendario: tudo que vai ao ar (do mês passado até daqui a 2 meses), só data, hora, formato e título
 //   POST ?c=codigo { id, acao: 'aprovar' | 'ajuste', nota } → Aprovado, ou Ajuste com o pedido dele (volta para a equipe)
 // O cliente só vê os conteúdos dele: o código é único por cliente.
 import { db } from './_db.js';
@@ -24,7 +25,13 @@ export default async function handler(req, res) {
       FROM conteudos WHERE cliente_id = ${cliente.id}
         AND ((etapa = 'aprovacao' AND com_cliente) OR (etapa IN ('aprovado', 'programado') AND atualizado_em > now() - interval '45 days'))
       ORDER BY (etapa = 'aprovacao') DESC, data NULLS LAST, id`;
-    return res.status(200).json({ cliente: cliente.nome, itens });
+    // calendário: só o que vai ser postado em cada dia, sem status nem pendências da equipe
+    const calendario = await sql`
+      SELECT to_char(data, 'YYYY-MM-DD') AS data, hora, formato, titulo FROM conteudos
+      WHERE cliente_id = ${cliente.id} AND data >= date_trunc('month', now()) - interval '1 month'
+        AND data < date_trunc('month', now()) + interval '3 months'
+      ORDER BY data, hora NULLS LAST, id`;
+    return res.status(200).json({ cliente: cliente.nome, itens, calendario });
   }
 
   if (req.method === 'POST') {
