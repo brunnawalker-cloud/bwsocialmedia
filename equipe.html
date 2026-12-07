@@ -76,6 +76,11 @@
           <button type="button" class="ad-botao" id="pend-baixa">Baixar a lista</button>
         </div>
         <div data-org-slot="pendencias"></div>
+        <article class="ad-card eq-eqp">
+          <div class="eq-eqp-cab"><p class="ad-rotulo">Pendências da equipe</p><button type="button" class="ad-botao" id="eqp-config">Quem faz o quê</button></div>
+          <p class="ad-nota">Sai sozinho do cronograma: cada conteúdo vai para quem faz aquele formato (ou para quem está como responsável), com prazo até a data do post.</p>
+          <div class="eq-eqp-cols" id="eqp"></div>
+        </article>
         <div class="eq-pend-grade">
           <article class="ad-card">
             <p class="ad-rotulo">Tarefas</p>
@@ -317,6 +322,19 @@
       <p class="ad-erro" id="pd-erro" role="alert"></p>
     </div>
     <div class="eq-ficha-pe"><button type="button" class="eq-excluir" id="pd-excluir" hidden>Excluir</button><span style="flex:1"></span><button type="submit" class="btn btn-laranja btn-sem-seta">Salvar</button></div>
+  </form>
+</dialog>
+
+<!-- quem faz o quê: WhatsApp e formatos de cada pessoa -->
+<dialog class="eq-ficha" id="quem-faz" aria-labelledby="qf-tit" style="width:min(560px,calc(100% - 24px))">
+  <form id="qf-form" novalidate>
+    <div class="eq-ficha-cab"><h3 id="qf-tit" style="flex:1;font-size:1.7rem">Quem faz o quê</h3><button type="button" class="eq-fechar" data-fecha aria-label="Fechar">×</button></div>
+    <div class="eq-ficha-corpo">
+      <p class="ad-nota">Marque os formatos de cada pessoa. Os conteúdos desses formatos viram pendência dela, com prazo até a data do post. O WhatsApp é para o botão de cobrança (só você vê).</p>
+      <div id="qf-lista"></div>
+      <p class="ad-erro" id="qf-erro" role="alert"></p>
+    </div>
+    <div class="eq-ficha-pe"><span style="flex:1"></span><button type="submit" class="btn btn-laranja btn-sem-seta">Salvar</button></div>
   </form>
 </dialog>
 
