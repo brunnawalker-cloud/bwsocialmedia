@@ -114,3 +114,11 @@ CREATE INDEX IF NOT EXISTS pendencias_abertas ON pendencias (feito, prazo);
 -- EQUIPE: WhatsApp (para a cobrança) e formatos que cada pessoa faz (video, carrossel, estatico, stories)
 ALTER TABLE equipe_pessoas ADD COLUMN IF NOT EXISTS telefone text;
 ALTER TABLE equipe_pessoas ADD COLUMN IF NOT EXISTS formatos jsonb NOT NULL DEFAULT '[]';
+
+-- Drive de cada cliente (botão no quadro dele). O da agência fica em plano (chave 'drive_agencia').
+ALTER TABLE clientes ADD COLUMN IF NOT EXISTS drive_url text;
+-- RENDIMENTO DA EQUIPE: nota de 0 a 10 que a Brunna dá para cada pessoa no mês (mes = 'AAAA-MM'), com observação
+CREATE TABLE IF NOT EXISTS equipe_pontos (
+  pessoa_id int NOT NULL REFERENCES equipe_pessoas(id) ON DELETE CASCADE, mes text NOT NULL,
+  pontos numeric(3,1), nota text, atualizado_em timestamptz NOT NULL DEFAULT now(), PRIMARY KEY (pessoa_id, mes)
+);
