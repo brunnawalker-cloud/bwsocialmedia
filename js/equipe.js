@@ -169,6 +169,7 @@
     }).join('');
     const titulo = filtro === BRUNNA ? 'Quadro da Brunna' : filtro ? `Quadro · ${cliente(+filtro).nome}` : 'Quadro geral';
     $('#b-quadro').textContent = titulo;
+    desenhaDrive();
     if (vista === 'todos') {
       $('#quadro').className = 'eq-quadro';
       $('#quadro').innerHTML = ORDEM.map(e => {
@@ -401,7 +402,7 @@
     }
     pend.sort((a, b) => String(a.data || '9').localeCompare(String(b.data || '9')));
     const ok = meus.filter(c => ['aprovado', 'programado'].includes(c.etapa)).slice(-8);
-    return { k, exemplo, n: pend.length, dados: { cliente: k.nome, itens: [...pend.map(c => ({ ...camposCliente(c), etapa: 'aprovacao' })), ...ok.map(c => ({ ...camposCliente(c), etapa: c.etapa }))] } };
+    return { k, exemplo, n: pend.length, dados: { cliente: k.nome, itens: [...pend.map(c => ({ ...camposCliente(c), etapa: 'aprovacao' })), ...ok.map(c => ({ ...camposCliente(c), etapa: c.etapa }))], calendario: meus.filter(c => c.data).map(c => ({ data: c.data, hora: c.hora, formato: c.formato, titulo: c.titulo })) } };
   }
   window.bwPreviaAprovar = () => dadosPrevia().dados;
   function desenhaPrevia() {
@@ -560,7 +561,7 @@
     }).join('') || '<p class="eq-vazio">Nenhuma tarefa aberta. 🎉</p>';
     if (feitas.length) h += `<details class="eq-feitas"><summary>Feitas nos últimos 14 dias (${feitas.length})</summary><ul class="eq-checklist">${feitas.map(p => itemTarefa(p, hoje)).join('')}</ul></details>`;
     $('#pend-tarefas').innerHTML = h;
-    desenhaEquipePend();
+    desenhaEquipePend(); desenhaRend();
     const cs = conteudosDaSemana();
     $('#pend-conteudos').innerHTML = cs.length ? `<ul class="eq-checklist">${cs.map(c => {
       const p = passo(c), atrasado = c.data < hoje;
@@ -642,6 +643,89 @@
   }
   // abrir conteúdo/tarefa já é tratado pelo clique da aba Pendências
   $('#eqp').addEventListener('click', ev => { if (ev.target.closest('[data-config]')) abreQuemFaz(); });
+
+  // ——— Drive: do cliente no quadro dele; da agência no quadro da Brunna (só a Brunna vê) ———
+  const PASTA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H10l2 2h7.5A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/></svg>';
+  function desenhaDrive() {
+    const el = $('#q-drive'); let h = '';
+    const botao = (url, nome) => `<a class="btn btn-laranja btn-sem-seta" href="${esc(url)}" target="_blank" rel="noopener">${PASTA}${esc(nome)} ↗</a>`;
+    if (filtro && filtro !== BRUNNA) {
+      const k = cliente(+filtro);
+      h = k.drive_url ? botao(k.drive_url, `Drive de ${k.nome}`) + (dona() ? `<button type="button" class="ad-botao" data-drive="${k.id}">Trocar link</button>` : '')
+        : dona() ? `<button type="button" class="ad-botao" data-drive="${k.id}">+ Link do Drive de ${esc(k.nome)}</button>`
+        : '<small>Sem link do Drive ainda. A Brunna coloca.</small>';
+    } else if (filtro === BRUNNA && dona()) {
+      h = D.drive_agencia ? botao(D.drive_agencia, 'Drive da agência') + '<button type="button" class="ad-botao" data-drive="agencia">Trocar link</button>'
+        : '<button type="button" class="ad-botao" data-drive="agencia">+ Link do Drive da agência</button>';
+    }
+    el.innerHTML = h; el.hidden = !h;
+  }
+  async function mudaDrive(qual) {
+    const agencia = qual === 'agencia', k = agencia ? null : cliente(+qual);
+    const atual = agencia ? D.drive_agencia : k.drive_url;
+    const url = prompt(`Cole o link da pasta do Google Drive ${agencia ? 'da agência' : 'de ' + k.nome} (deixe vazio para tirar):`, atual || '');
+    if (url === null) return;
+    try {
+      if (agencia) D.drive_agencia = (await api('?acao=drive', { method: 'POST', body: { url: url.trim() } })).url;
+      else k.drive_url = (await api('?cliente=' + k.id, { method: 'PATCH', body: { drive_url: url.trim() } })).cliente.drive_url;
+      desenhaDrive(); desenhaClientes(); aviso(url.trim() ? 'Link do Drive salvo' : 'Link do Drive tirado');
+    } catch (e) { aviso(e.message, true); }
+  }
+  $('#q-drive').addEventListener('click', ev => { const b = ev.target.closest('[data-drive]'); if (b) mudaDrive(b.dataset.drive); });
+
+  // ——— rendimento da equipe (só a Brunna): os números saem do quadro; a nota de 0 a 10 é dela ———
+  let rendMes = (() => { const d = new Date(); return { a: d.getFullYear(), m: d.getMonth() }; })();
+  const chaveMes = x => `${x.a}-${String(x.m + 1).padStart(2, '0')}`;
+  const ehDela = (c, p) => (c.responsavel ? c.responsavel === p.nome : (p.formatos || []).includes(tipoFormato(c.formato)));
+  const entregueEm = c => { const e = (c.historico || []).find(h => /→ Em aprovação/.test(h.texto || '')); return e ? iso(new Date(e.em)) : null; };
+  function rendimento(p, mes) {
+    const hoje = hojeISO();
+    const meus = D.conteudos.filter(c => c.data && c.data.startsWith(mes) && ehDela(c, p));
+    const feitos = meus.filter(c => ['aprovacao', 'aprovado', 'programado'].includes(c.etapa));
+    const noPrazo = feitos.filter(c => { const e = entregueEm(c); return !e || e <= c.data; }).length;
+    const atrasados = meus.filter(c => !feitos.includes(c) && c.data < hoje).length;
+    const ajustes = meus.filter(c => c.etapa === 'ajuste' || (c.historico || []).some(h => /pediu ajuste|→ Ajuste/i.test(h.texto || ''))).length;
+    const tarefas = (D.pendencias || []).filter(t => t.responsavel === p.nome && ((t.prazo || '').startsWith(mes) || (t.feito_em && iso(new Date(t.feito_em)).startsWith(mes))));
+    return { total: meus.length, feitos: feitos.length, noPrazo, atrasados, ajustes, tarefas: tarefas.length, tarefasFeitas: tarefas.filter(t => t.feito).length };
+  }
+  function desenhaRend() {
+    const card = $('#rend-card'); card.hidden = !dona(); if (!dona()) return;
+    const mes = chaveMes(rendMes), d = new Date();
+    $('#rend-mes').textContent = new Date(rendMes.a, rendMes.m, 15).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+    $('#rend-prox').disabled = mes >= chaveMes({ a: d.getFullYear(), m: d.getMonth() });
+    const pessoas = D.pessoas || [];
+    if (!pessoas.length) { $('#rend').innerHTML = '<p class="eq-vazio">Ninguém na equipe ainda. Cadastre na aba Clientes.</p>'; return; }
+    $('#rend').innerHTML = pessoas.map(p => {
+      const r = rendimento(p, mes), pt = (D.pontos || []).find(x => x.pessoa_id === p.id && x.mes === mes) || {};
+      const pct = r.feitos ? Math.round(r.noPrazo / r.feitos * 100) : null;
+      const n = (rot, v, ruim) => `<div class="${ruim ? 'ruim' : ''}"><b>${v}</b><small>${rot}</small></div>`;
+      const semFormato = !(p.formatos || []).length && !r.total;
+      return `<form class="eq-rend-col" data-pessoa="${p.id}" novalidate>
+        <header><span class="eq-ini">${esc(iniciais(p.nome))}</span><b>${esc(p.nome)}</b></header>
+        <div class="eq-rend-nums">${n('entregues', `${r.feitos}<span>/${r.total}</span>`)}${n('no prazo', pct === null ? '–' : pct + '%', pct !== null && pct < 70)}${n('atrasados', r.atrasados, r.atrasados > 0)}${n('com ajuste', r.ajustes)}</div>
+        ${r.total ? `<div class="eq-rend-barra" title="Entregues no mês"><i style="width:${Math.round(r.feitos / r.total * 100)}%"></i></div>` : ''}
+        ${semFormato ? '<p class="eq-rend-aviso">Marque o que ela faz em <b>Quem faz o quê</b> para os números aparecerem.</p>' : ''}
+        ${r.tarefas ? `<p class="eq-rend-tar">Tarefas: ${r.tarefasFeitas} de ${r.tarefas} feitas</p>` : ''}
+        <label><span>Nota do mês (0 a 10)</span><input type="text" name="pontos" inputmode="decimal" maxlength="4" autocomplete="off" value="${pt.pontos == null ? '' : String(pt.pontos).replace('.', ',')}" placeholder="–"></label>
+        <label><span>Observação</span><textarea name="nota" rows="2" maxlength="1000" placeholder="O que foi bem, o que melhorar">${esc(pt.nota || '')}</textarea></label>
+        <button type="submit" class="ad-botao">Salvar nota</button>
+      </form>`;
+    }).join('');
+  }
+  $('#rend').addEventListener('submit', async ev => {
+    ev.preventDefault();
+    const f = ev.target, b = f.querySelector('button[type=submit]'), id = +f.dataset.pessoa, mes = chaveMes(rendMes);
+    const v = f.elements.pontos.value.trim().replace(',', '.');
+    if (v !== '' && !(Number(v) >= 0 && Number(v) <= 10)) return aviso('A nota vai de 0 a 10.', true);
+    b.disabled = true;
+    try {
+      const { ponto } = await api('?acao=pontos', { method: 'POST', body: { pessoa_id: id, mes, pontos: v === '' ? null : Number(v), nota: f.elements.nota.value } });
+      D.pontos = (D.pontos || []).filter(x => !(x.pessoa_id === id && x.mes === mes)).concat(ponto);
+      aviso('Nota salva'); document.activeElement?.blur?.();
+    } catch (e) { aviso(e.message, true); } finally { b.disabled = false; }
+  });
+  $('#rend-ant').addEventListener('click', () => { rendMes = rendMes.m ? { a: rendMes.a, m: rendMes.m - 1 } : { a: rendMes.a - 1, m: 11 }; desenhaRend(); });
+  $('#rend-prox').addEventListener('click', () => { rendMes = rendMes.m === 11 ? { a: rendMes.a + 1, m: 0 } : { a: rendMes.a, m: rendMes.m + 1 }; desenhaRend(); });
 
   // quem faz o quê: WhatsApp e formatos de cada pessoa (só a Brunna)
   function abreQuemFaz() {
@@ -960,11 +1044,12 @@
       const acoes = c.aprovacao_codigo
         ? `<button type="button" class="ad-botao" data-copia-link="${c.id}">Copiar link</button>${tel ? `<a class="ad-botao" target="_blank" rel="noopener" href="https://wa.me/${tel.length <= 11 ? '55' + tel : tel}?text=${encodeURIComponent(msg)}">WhatsApp</a>` : ''}`
         : (dona() ? `<button type="button" class="ad-botao" data-cria-link="${c.id}">Criar link</button>` : '<small>A Brunna cria o link</small>');
-      return `<li><i class="eq-ini" style="background:${corDe(c.id)}">${esc(iniciais(c.nome))}</i><b>${esc(c.nome)}<br><small>${n ? `${n} esperando aprovação` : 'nada esperando'}</small></b>${acoes}</li>`;
+      const drive = c.drive_url ? `<a class="ad-botao" href="${esc(c.drive_url)}" target="_blank" rel="noopener">Drive ↗</a>` : dona() ? `<button type="button" class="ad-botao" data-drive="${c.id}">+ Drive</button>` : '';
+      return `<li><i class="eq-ini" style="background:${corDe(c.id)}">${esc(iniciais(c.nome))}</i><b>${esc(c.nome)}<br><small>${n ? `${n} esperando aprovação` : 'nada esperando'}</small></b>${acoes}${drive}</li>`;
     }).join('') || '<li>Nenhum cliente atual. Os clientes com status "fechado" no painel aparecem aqui.</li>';
     $('#time').innerHTML = D.pessoas.map(p => `<li><span class="eq-ini">${esc(iniciais(p.nome))}</span>${esc(p.nome)}${dona() ? `<button type="button" data-tira="${p.id}" aria-label="Tirar ${esc(p.nome)} da equipe">×</button>` : ''}</li>`).join('') || '<li>Ninguém ainda.</li>';
   }
-  $('#links').addEventListener('click', ev => linkAcoes(ev));
+  $('#links').addEventListener('click', ev => { const d = ev.target.closest('[data-drive]'); if (d) return mudaDrive(d.dataset.drive); linkAcoes(ev); });
   $('#time').addEventListener('click', async ev => {
     const b = ev.target.closest('[data-tira]'); if (!b) return;
     const p = D.pessoas.find(x => x.id === +b.dataset.tira); if (!p || !confirm(`Tirar ${p.nome} da equipe?`)) return;
@@ -1006,7 +1091,7 @@
   });
 
   // atualiza sozinho a cada 2 minutos, sem atrapalhar quem está com a ficha aberta
-  setInterval(() => { if (D && !document.hidden && !$('dialog[open]') && aba !== 'cronogramas' && !org.length && !ouvindo && !(aba === 'pendencias' && $('#org-texto').value.trim())) carrega(false); }, 120000);
+  setInterval(() => { if (D && !document.hidden && !$('dialog[open]') && !document.activeElement?.closest?.('#rend') && aba !== 'cronogramas' && !org.length && !ouvindo && !(aba === 'pendencias' && $('#org-texto').value.trim())) carrega(false); }, 120000);
 
   if (senha) carrega(true); else mostra('entrar');
 })();
