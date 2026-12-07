@@ -56,7 +56,7 @@
   }
 
   // o botão "Preciso de ajuda" (js/ajuda.js) usa isto para saber quem e onde
-  window.bwAjuda = { senha: () => senha, quem: () => (dona() ? 'Brunna' : eu || 'Equipe (sem nome)'), tela: () => `Equipe · ${({ quadro: 'Quadro', pendencias: 'Pendências', calendario: 'Calendário', cronogramas: 'Cronogramas', clientes: 'Clientes', chamados: 'Chamados' })[aba] || aba}${D && filtro ? ' · ' + (filtro === BRUNNA ? 'Brunna' : cliente(+filtro).nome) : ''}` };
+  window.bwAjuda = { senha: () => senha, quem: () => (dona() ? 'Brunna' : eu || 'Equipe (sem nome)'), tela: () => `Equipe · ${({ quadro: 'Quadro', pendencias: 'Pendências (equipe)', calendario: 'Calendário', cronogramas: 'Cronogramas', clientes: 'Clientes', chamados: 'Chamados' })[aba] || aba}${D && filtro ? ' · ' + (filtro === BRUNNA ? 'Brunna' : cliente(+filtro).nome) : ''}` };
 
   // ——— entrada ———
   function mostra(qual) { ['entrar', 'quem', 'painel'].forEach(id => { $('#' + id).hidden = id !== qual; }); }
@@ -560,6 +560,7 @@
     }).join('') || '<p class="eq-vazio">Nenhuma tarefa aberta. 🎉</p>';
     if (feitas.length) h += `<details class="eq-feitas"><summary>Feitas nos últimos 14 dias (${feitas.length})</summary><ul class="eq-checklist">${feitas.map(p => itemTarefa(p, hoje)).join('')}</ul></details>`;
     $('#pend-tarefas').innerHTML = h;
+    desenhaEquipePend();
     const cs = conteudosDaSemana();
     $('#pend-conteudos').innerHTML = cs.length ? `<ul class="eq-checklist">${cs.map(c => {
       const p = passo(c), atrasado = c.data < hoje;
@@ -588,6 +589,85 @@
   $('[data-aba="pendencias"]').addEventListener('click', ev => {
     const e = ev.target.closest('[data-edita-pend]'); if (e) return abrePend(+e.dataset.editaPend);
     const a = ev.target.closest('[data-abre]'); if (a) abreFicha(+a.dataset.abre);
+  });
+
+  // ——— pendências da equipe: cada conteúdo do cronograma vai para quem faz aquele formato, com prazo até a data do post ———
+  const NOME_FORMATO = { video: 'Vídeo', carrossel: 'Carrossel', estatico: 'Estático', stories: 'Stories' };
+  const tipoFormato = f => { const s = semAcento(f); if (/reel|video|tiktok|live/.test(s)) return 'video'; if (/carross/.test(s)) return 'carrossel'; if (/stor/.test(s)) return 'stories'; if (/estatic|post|arte|feed/.test(s)) return 'estatico'; return null; };
+  const foneWhats = t => { const d = String(t || '').replace(/\D/g, ''); return d.length >= 10 && d.length <= 11 ? '55' + d : d; };
+  function daPessoa(p) {
+    const s = semana(), hoje = hojeISO(), lim = (() => { const d = new Date(s.fim + 'T12:00:00'); d.setDate(d.getDate() + 7); return iso(d); })();
+    const meus = D.conteudos
+      .filter(c => ['pendente', 'producao', 'ajuste'].includes(c.etapa) && c.data && c.data <= lim)
+      .filter(c => (c.responsavel ? c.responsavel === p.nome : (p.formatos || []).includes(tipoFormato(c.formato))))
+      .sort((a, b) => a.data.localeCompare(b.data));
+    const tarefas = (D.pendencias || []).filter(t => !t.feito && t.responsavel === p.nome);
+    return {
+      atrasados: meus.filter(c => c.data < hoje), semana: meus.filter(c => c.data >= hoje && c.data <= s.fim), proxima: meus.filter(c => c.data > s.fim),
+      tarefas, total: meus.length + tarefas.length, s,
+    };
+  }
+  const rotuloConteudo = c => `${c.formato || 'Conteúdo'} · ${cliente(c.cliente_id).nome} · ${c.titulo}`;
+  function mensagemCobranca(p, x) {
+    const nome = p.nome.split(' ')[0], l = [`Oi, ${nome}! Tudo bem? Passando as suas pendências 💛`];
+    const bloco = (titulo, itens, fmt) => { if (itens.length) l.push('', titulo, ...itens.map(fmt)); };
+    bloco('⚠️ *Atrasados*', x.atrasados, c => `• ${rotuloConteudo(c)}${c.etapa === 'ajuste' ? ' (ajuste)' : ''}: era até ${dataCurta(c.data)}`);
+    bloco(`📅 *Até domingo (${dataCurta(x.s.fim)})*`, x.semana, c => `• ${rotuloConteudo(c)}${c.etapa === 'ajuste' ? ' (ajuste)' : ''}: até ${dataCurta(c.data)}`);
+    bloco('🗓️ *Próxima semana*', x.proxima, c => `• ${rotuloConteudo(c)}: até ${dataCurta(c.data)}`);
+    bloco('📝 *Outras tarefas*', x.tarefas, t => `• ${t.texto}${t.prazo ? `: até ${dataCurta(t.prazo)}` : ''}`);
+    l.push('', x.atrasados.length ? 'Consegue me mandar os atrasados hoje? Me avisa se travou em alguma coisa. Obrigada!' : 'Me avisa se tiver alguma dúvida. Obrigada!');
+    return l.join('\n');
+  }
+  function desenhaEquipePend() {
+    const pessoas = D.pessoas || [];
+    const algumFormato = pessoas.some(p => (p.formatos || []).length);
+    $('#eqp-config').hidden = !dona();
+    if (!pessoas.length) { $('#eqp').innerHTML = '<p class="eq-vazio">Ninguém na equipe ainda. Cadastre na aba Clientes.</p>'; return; }
+    const item = (c, atrasado) => `<li><button type="button" data-abre="${c.id}"><span><b>${esc(c.formato || 'Conteúdo')}</b> · ${esc(cliente(c.cliente_id).nome)}</span><span>${esc(c.titulo)}</span><small class="${atrasado ? 'atrasado' : ''}">${atrasado ? 'era até' : 'até'} ${dataCurta(c.data)}${c.etapa === 'ajuste' ? ' · ajuste' : c.etapa === 'producao' ? ' · fazendo' : ''}</small></button></li>`;
+    $('#eqp').innerHTML = (algumFormato || !dona() ? '' : '<p class="eq-erro-caixa eq-aviso-config">Diga o que cada uma faz em <b>Quem faz o quê</b> para as pendências saírem sozinhas do cronograma.</p>') + pessoas.map(p => {
+      const x = daPessoa(p), fs = (p.formatos || []).map(f => NOME_FORMATO[f]).join(' · ');
+      const grupo = (nome, itens, atrasado) => (itens.length ? `<p class="eq-check-grupo${atrasado ? ' atrasada' : ''}">${nome} <small>${itens.length}</small></p><ul class="eq-eqp-lista">${itens.map(c => item(c, atrasado)).join('')}</ul>` : '');
+      const fone = foneWhats(p.telefone);
+      const cobra = !dona() ? '' : !x.total ? '<span class="eq-eqp-ok">Nada para cobrar 🎉</span>'
+        : fone ? `<a class="btn btn-laranja btn-sem-seta eq-eqp-whats" target="_blank" rel="noopener" href="https://wa.me/${fone}?text=${encodeURIComponent(mensagemCobranca(p, x))}">Cobrar no WhatsApp</a>`
+        : `<button type="button" class="ad-botao" data-config="${p.id}">Cadastrar o WhatsApp</button>`;
+      return `<section class="eq-eqp-col">
+        <header><span class="eq-ini">${esc(iniciais(p.nome))}</span><b>${esc(p.nome)}</b><small>${fs || 'sem formato definido'}</small>${x.total ? `<em>${x.total}</em>` : ''}</header>
+        ${grupo('Atrasados', x.atrasados, true)}${grupo(`Até domingo (${dataCurta(x.s.fim)})`, x.semana)}${grupo('Próxima semana', x.proxima)}
+        ${x.tarefas.length ? `<p class="eq-check-grupo">Tarefas <small>${x.tarefas.length}</small></p><ul class="eq-eqp-lista">${x.tarefas.map(t => `<li><button type="button" data-edita-pend="${t.id}"><span>${esc(t.texto)}</span>${t.prazo ? `<small class="${t.prazo < hojeISO() ? 'atrasado' : ''}">até ${dataCurta(t.prazo)}</small>` : ''}</button></li>`).join('')}</ul>` : ''}
+        ${x.total ? '' : '<p class="eq-vazio">Nada pendente até a próxima semana.</p>'}
+        <footer>${cobra}</footer>
+      </section>`;
+    }).join('');
+  }
+  // abrir conteúdo/tarefa já é tratado pelo clique da aba Pendências
+  $('#eqp').addEventListener('click', ev => { if (ev.target.closest('[data-config]')) abreQuemFaz(); });
+
+  // quem faz o quê: WhatsApp e formatos de cada pessoa (só a Brunna)
+  function abreQuemFaz() {
+    $('#qf-erro').textContent = '';
+    $('#qf-lista').innerHTML = D.pessoas.map(p => `<fieldset class="eq-qf" data-pessoa="${p.id}">
+      <legend><span class="eq-ini">${esc(iniciais(p.nome))}</span>${esc(p.nome)}</legend>
+      <label class="campo"><span>WhatsApp com DDD</span><input type="tel" data-k="telefone" value="${esc(p.telefone || '')}" placeholder="27 99999-9999" maxlength="20"></label>
+      <div class="eq-qf-formatos" role="group" aria-label="O que ${esc(p.nome)} faz">${Object.entries(NOME_FORMATO).map(([k, n]) => `<label><input type="checkbox" value="${k}" ${(p.formatos || []).includes(k) ? 'checked' : ''}>${k === 'video' ? 'Vídeo / Reels' : k === 'estatico' ? 'Estático / Post' : n}</label>`).join('')}</div>
+    </fieldset>`).join('') || '<p class="eq-vazio">Ninguém na equipe ainda.</p>';
+    $('#quem-faz').showModal();
+  }
+  $('#eqp-config').addEventListener('click', abreQuemFaz);
+  $('#qf-form').addEventListener('submit', async ev => {
+    ev.preventDefault();
+    const b = ev.submitter || $('#qf-form button[type=submit]'); b.disabled = true; $('#qf-erro').textContent = '';
+    try {
+      for (const fs of $$('#qf-lista [data-pessoa]')) {
+        const p = D.pessoas.find(x => x.id === +fs.dataset.pessoa);
+        const corpo = { telefone: fs.querySelector('[data-k="telefone"]').value.trim(), formatos: [...fs.querySelectorAll('.eq-qf-formatos input:checked')].map(i => i.value) };
+        if (foneWhats(corpo.telefone) === foneWhats(p.telefone) && JSON.stringify(corpo.formatos.slice().sort()) === JSON.stringify((p.formatos || []).slice().sort())) continue;
+        try { const r = await api('?pessoa=' + p.id, { method: 'PATCH', body: corpo }); Object.assign(p, r.pessoa); }
+        catch (e) { throw new Error(`${p.nome}: ${e.message}`); }
+      }
+      $('#quem-faz').close(); desenhaPendencias(); aviso('Equipe salva');
+    } catch (e) { $('#qf-erro').textContent = e.message; }
+    finally { b.disabled = false; }
   });
 
   // nova / editar pendência
