@@ -34,7 +34,7 @@
   async function api(caminho, opcoes = {}) {
     const r = await fetch('/api/equipe' + caminho, {
       ...opcoes, cache: 'no-store',
-      headers: { Authorization: 'Bearer ' + senha, ...(opcoes.body ? { 'Content-Type': 'application/json' } : {}) },
+      headers: { Authorization: 'Bearer ' + encodeURIComponent(senha), ...(opcoes.body ? { 'Content-Type': 'application/json' } : {}) },
       body: opcoes.body ? JSON.stringify(opcoes.body) : undefined,
     });
     const j = await r.json().catch(() => ({}));

@@ -489,7 +489,7 @@
   async function carrega(s) {
     const bt = $('#atualizar'); bt.classList.add('girando');
     try {
-      const r = await fetch(`/api/admin?dias=${dias}`, { headers: { Authorization: 'Bearer ' + s }, cache: 'no-store' });
+      const r = await fetch(`/api/admin?dias=${dias}`, { headers: { Authorization: 'Bearer ' + encodeURIComponent(s) }, cache: 'no-store' });
       if (r.status === 401) throw new Error('Senha incorreta.');
       if (!r.ok) throw new Error('Não deu para carregar agora. Tenta de novo.');
       dados = await r.json();
@@ -505,7 +505,7 @@
     e.preventDefault();
     $('#erro').textContent = '';
     const b = e.target.querySelector('button'); b.disabled = true;
-    try { await carrega($('#senha').value); } catch (err) { $('#erro').textContent = err.message; }
+    try { await carrega($('#senha').value.trim()); } catch (err) { $('#erro').textContent = err.message; }
     b.disabled = false;
   });
   $('.ad-periodo').addEventListener('click', e => {

@@ -25,7 +25,7 @@
   async function api(metodo, query = '', corpo) {
     const r = await fetch('/api/plano' + query, {
       method: metodo, cache: 'no-store',
-      headers: { Authorization: 'Bearer ' + senha(), ...(corpo ? { 'Content-Type': 'application/json' } : {}) },
+      headers: { Authorization: 'Bearer ' + encodeURIComponent(senha()), ...(corpo ? { 'Content-Type': 'application/json' } : {}) },
       body: corpo ? JSON.stringify(corpo) : undefined,
     });
     const d = await r.json().catch(() => ({}));
