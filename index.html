@@ -386,6 +386,26 @@ footer a{color:inherit;text-underline-offset:.25em}
 .cookies .nao{background:transparent;color:var(--on-wine)}
 @media (min-width:900px){.cookies{left:auto;right:24px;margin:0}}
 
+/* ---------- COMPUTADOR (só telas largas; o celular fica como está) ---------- */
+@media (min-width:900px){
+  .rail{width:6px}.rail b{width:100%;left:0}
+  main,footer{padding-left:6px}
+  .wrap{width:min(1200px,100%);padding:0 48px}
+  .about{grid-template-columns:1.25fr .75fr;gap:80px;align-items:center}
+  .nums{grid-template-columns:1fr;border-top:0;margin-top:0}
+  .nums div,.nums div+div{padding:26px 0;border-left:0;border-top:1px solid var(--ink)}
+  .nums div:last-child{border-bottom:1px solid var(--ink)}
+  .nums b{font-size:84px}
+  .tl{max-width:none;display:grid;grid-auto-flow:column;grid-template-rows:repeat(4,auto);grid-template-columns:1fr 1fr;column-gap:130px;padding-left:66px}
+  .tl::before,.tl .fill{display:none}
+  .step,.step:last-child{padding-bottom:50px}
+  .mais{max-width:none}
+  .mais article{display:grid;grid-template-columns:1fr auto;column-gap:60px;row-gap:14px;align-items:center}
+  .mais article>*{grid-column:1}
+  .mais .btn{grid-column:2;grid-row:1/4;align-self:center;margin:0}
+  .mais p{max-width:46em}
+}
+
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;transition-delay:0ms!important}
   html{scroll-behavior:auto}
