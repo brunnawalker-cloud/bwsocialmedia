@@ -1,7 +1,10 @@
 // Aprovação do cliente (/aprovar?c=...). Público, sem senha: o código longo do link é a chave.
-//   GET  ?c=codigo                                  → nome do cliente, os conteúdos "Em aprovação" mandados para ele e os aprovados
+//   GET  ?c=codigo                                  → nome do cliente e o que ele aprova:
+//        fase 'roteiro': os posts do mês (e dos 2 seguintes) ainda em Pendente/Produção, para aprovar o roteiro
+//        fase 'final':   os conteúdos "Em aprovação" mandados para ele; e os aprovados recentes
 //        + calendario: tudo que vai ao ar (do mês passado até daqui a 2 meses), só data, hora, formato e título
 //   POST ?c=codigo { id, acao: 'aprovar' | 'ajuste', nota } → Aprovado, ou Ajuste com o pedido dele (volta para a equipe)
+//        no roteiro, aprovar só marca "roteiro aprovado" (o card segue para a produção); ajuste manda para Ajuste
 // O cliente só vê os conteúdos dele: o código é único por cliente.
 import { db } from './_db.js';
 
@@ -21,10 +24,13 @@ export default async function handler(req, res) {
     const itens = await sql`
       SELECT id, to_char(data, 'YYYY-MM-DD') AS data, hora, formato, titulo, legenda, roteiro, video_url,
              (SELECT coalesce(jsonb_agg(l), '[]') FROM jsonb_array_elements(links) l WHERE l->>'tipo' IN ('arte', 'drive')) AS links,
-             etapa
+             etapa, CASE WHEN etapa IN ('pendente', 'producao') THEN 'roteiro' ELSE 'final' END AS fase, roteiro_ok IS NOT NULL AS roteiro_ok
       FROM conteudos WHERE cliente_id = ${cliente.id}
-        AND ((etapa = 'aprovacao' AND com_cliente) OR (etapa IN ('aprovado', 'programado') AND atualizado_em > now() - interval '45 days'))
-      ORDER BY (etapa = 'aprovacao') DESC, data NULLS LAST, id`;
+        AND ((etapa = 'aprovacao' AND com_cliente)
+          OR (etapa IN ('pendente', 'producao') AND data >= date_trunc('month', now()) AND data < date_trunc('month', now()) + interval '3 months'
+              AND (roteiro_ok IS NULL OR roteiro_ok > now() - interval '45 days'))
+          OR (etapa IN ('aprovado', 'programado') AND atualizado_em > now() - interval '45 days'))
+      ORDER BY data NULLS LAST, hora NULLS LAST, id`;
     // calendário: só o que vai ser postado em cada dia, sem status nem pendências da equipe
     const calendario = await sql`
       SELECT to_char(data, 'YYYY-MM-DD') AS data, hora, formato, titulo FROM conteudos
@@ -48,8 +54,19 @@ export default async function handler(req, res) {
       UPDATE conteudos SET etapa = ${etapa}, com_cliente = false, ajuste = ${b.acao === 'ajuste' ? nota : null}, ajuste_por = ${b.acao === 'ajuste' ? 'cliente' : null},
              historico = historico || ${hist}::jsonb, atualizado_em = now()
       WHERE id = ${Number(b.id)} AND cliente_id = ${cliente.id} AND etapa = 'aprovacao' AND com_cliente RETURNING id`;
-    if (!ok) return res.status(409).json({ erro: 'Esse conteúdo já foi respondido.' });
-    return res.status(200).json({ ok: true, etapa });
+    if (ok) return res.status(200).json({ ok: true, etapa });
+    // roteiro do mês (ainda em Pendente/Produção)
+    const aprova = b.acao === 'aprovar';
+    const histR = JSON.stringify([{ em: new Date().toISOString(), por: cliente.nome, texto: aprova ? 'Cliente aprovou o roteiro' + (nota ? `: ${nota}` : '') : `Cliente pediu ajuste no roteiro: ${nota}` }]);
+    const [r] = await sql`
+      UPDATE conteudos SET roteiro_ok = CASE WHEN ${aprova}::boolean THEN now() ELSE NULL END,
+             etapa = CASE WHEN ${aprova}::boolean THEN etapa ELSE 'ajuste' END,
+             ajuste = CASE WHEN ${aprova}::boolean THEN ajuste ELSE ${nota} END,
+             ajuste_por = CASE WHEN ${aprova}::boolean THEN ajuste_por ELSE 'cliente' END,
+             historico = historico || ${histR}::jsonb, atualizado_em = now()
+      WHERE id = ${Number(b.id)} AND cliente_id = ${cliente.id} AND etapa IN ('pendente', 'producao') AND roteiro_ok IS NULL RETURNING etapa`;
+    if (!r) return res.status(409).json({ erro: 'Esse conteúdo já foi respondido.' });
+    return res.status(200).json({ ok: true, etapa: r.etapa });
   }
   return res.status(405).json({ erro: 'Método não permitido.' });
 }

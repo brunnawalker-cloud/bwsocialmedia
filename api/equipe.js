@@ -58,7 +58,8 @@ function bloqueio(papel, atual, nova, comCliente) {
 
 const PEND = `id, texto, cliente_id, responsavel, to_char(prazo, 'YYYY-MM-DD') AS prazo, feito, feito_por, feito_em, origem, criado_por, criado_em`;
 const SAIDA = `c.id, c.cliente_id, to_char(c.data, 'YYYY-MM-DD') AS data, c.hora, c.formato, c.modelo, c.titulo, c.intencao, c.roteiro, c.legenda,
-  c.gravacao, c.etapa, c.com_cliente, c.ordem, c.responsavel, c.video_url, c.links, c.ajuste, c.ajuste_por, c.origem, c.historico, c.atualizado_em`;
+  c.gravacao, c.etapa, c.com_cliente, c.ordem, c.responsavel, c.video_url, c.links, c.ajuste, c.ajuste_por, c.origem, c.historico, c.atualizado_em,
+  c.roteiro_ok IS NOT NULL AS roteiro_ok`;
 
 export default async function handler(req, res) {
   const papel = await papelEquipe(req, res); if (!papel) return;
