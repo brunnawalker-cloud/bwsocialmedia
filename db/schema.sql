@@ -122,3 +122,6 @@ CREATE TABLE IF NOT EXISTS equipe_pontos (
   pessoa_id int NOT NULL REFERENCES equipe_pessoas(id) ON DELETE CASCADE, mes text NOT NULL,
   pontos numeric(3,1), nota text, atualizado_em timestamptz NOT NULL DEFAULT now(), PRIMARY KEY (pessoa_id, mes)
 );
+
+-- aprovação do mês: o cliente aprova o roteiro pelo link antes da produção (o card continua na etapa dele)
+ALTER TABLE conteudos ADD COLUMN IF NOT EXISTS roteiro_ok timestamptz;
