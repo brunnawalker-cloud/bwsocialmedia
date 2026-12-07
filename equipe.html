@@ -61,7 +61,8 @@
 
       <!-- QUADRO -->
       <section class="ad-bloco" data-aba="quadro" aria-labelledby="b-quadro">
-        <div class="ad-bloco-cab"><h2 id="b-quadro">Quadro</h2><p class="meta">Arraste o cartão para a etapa certa, ou abra e escolha</p></div>
+        <div class="ad-bloco-cab"><h2 id="b-quadro">Quadro geral</h2><p class="meta">Arraste o cartão para o status certo, ou abra e escolha</p></div>
+        <div class="eq-vistas" id="vistas" role="tablist" aria-label="Filtrar o quadro"></div>
         <div class="eq-quadro" id="quadro"></div>
       </section>
 
@@ -82,20 +83,37 @@
 
       <!-- CRONOGRAMAS -->
       <section class="ad-bloco" data-aba="cronogramas" aria-labelledby="b-crono" hidden>
-        <div class="ad-bloco-cab"><h2 id="b-crono">Cronogramas</h2><p class="meta">Suba o PDF do mês e o calendário se monta sozinho</p></div>
+        <div class="ad-bloco-cab"><h2 id="b-crono">Cronogramas</h2><p class="meta">PDF, print ou digitado: confira e o quadro e o calendário se montam sozinhos</p></div>
         <article class="ad-card">
           <p class="ad-rotulo">Trazer um cronograma</p>
-          <form class="eq-form" id="crono-form">
-            <label class="campo"><span>Cliente</span><select id="crono-cliente" required></select></label>
-            <label class="campo"><span>PDF do cronograma</span><input type="file" id="crono-pdf" accept="application/pdf,.pdf" required></label>
+          <form class="eq-form" id="crono-form" onsubmit="return false">
+            <label class="campo"><span>De quem é</span><select id="crono-cliente" required></select></label>
+            <div class="eq-vistas eq-modos" id="crono-modos" role="tablist" aria-label="Como vai mandar">
+              <button type="button" role="tab" data-modo="pdf" aria-selected="true">PDF</button>
+              <button type="button" role="tab" data-modo="imagem" aria-selected="false">Print (imagem)</button>
+              <button type="button" role="tab" data-modo="texto" aria-selected="false">Digitar</button>
+            </div>
+            <div data-modo-painel="pdf"><label class="campo"><span>PDF do cronograma</span><input type="file" id="crono-pdf" accept="application/pdf,.pdf"></label></div>
+            <div data-modo-painel="imagem" hidden>
+              <label class="campo"><span>Print do cronograma (pode escolher mais de um)</span><input type="file" id="crono-img" accept="image/*" multiple></label>
+              <p class="ad-nota">Print nítido e sem cortar as datas lê melhor. A leitura acontece no seu aparelho.</p>
+            </div>
+            <div data-modo-painel="texto" hidden>
+              <label class="campo"><span>Escreva ou cole, um conteúdo por linha</span><textarea id="crono-texto" rows="8" maxlength="20000" placeholder="12/01 Reels - 3 dicas de skincare 18h&#10;seg 13/01 Carrossel: antes e depois&#10;14 de janeiro - Bastidores da clínica&#10;- Vídeo depoimento (sem data ainda)"></textarea></label>
+              <button type="button" class="ad-botao" id="crono-ler">Ler o texto</button>
+            </div>
             <p class="ad-nota" id="crono-status" role="status"></p>
+            <p class="eq-erro-caixa" id="crono-falha" role="alert" hidden></p>
           </form>
           <div id="crono-previa" hidden>
-            <div class="eq-previa"><table><thead><tr><th><input type="checkbox" id="crono-todos" checked aria-label="Marcar todos"></th><th>Data</th><th>Formato</th><th>Título</th><th>Roteiro</th></tr></thead><tbody id="crono-linhas"></tbody></table></div>
+            <p class="ad-nota">Dá para corrigir tudo aqui antes de salvar. Data em branco entra como <b>data a confirmar</b>.</p>
+            <div class="eq-previa eq-previa-edita"><table><thead><tr><th><input type="checkbox" id="crono-todos" checked aria-label="Marcar todos"></th><th>Data</th><th>Hora</th><th>Formato</th><th>Título</th><th>Roteiro / observação</th></tr></thead><tbody id="crono-linhas"></tbody></table></div>
+            <button type="button" class="link" id="crono-linha" style="margin-top:.6rem">+ Acrescentar linha</button>
+            <p class="ad-nota" id="crono-resumo"></p>
             <p class="ad-erro" id="crono-erro" role="alert"></p>
-            <div class="ct-editor-botoes" style="margin-top:1rem;display:flex;gap:.8rem;align-items:center;justify-content:flex-end">
+            <div class="ct-editor-botoes" style="margin-top:1rem;display:flex;flex-wrap:wrap;gap:.8rem;align-items:center;justify-content:flex-end">
               <button type="button" class="link" id="crono-cancela">Cancelar</button>
-              <button type="button" class="btn btn-laranja btn-sem-seta" id="crono-importa">Trazer para o calendário</button>
+              <button type="button" class="btn btn-laranja btn-sem-seta" id="crono-importa">Criar no quadro e no calendário</button>
             </div>
           </div>
         </article>
@@ -120,6 +138,13 @@
           </article>
         </div>
       </section>
+
+      <!-- CHAMADOS (só a Brunna) -->
+      <section class="ad-bloco" data-aba="chamados" aria-labelledby="b-cham" hidden>
+        <div class="ad-bloco-cab"><h2 id="b-cham">Chamados</h2><p class="meta">Pedidos de ajuda do botão "Preciso de ajuda"</p></div>
+        <div class="eq-vistas" id="chamados-filtro" role="tablist" aria-label="Chamados"></div>
+        <div class="eq-chamados" id="chamados"></div>
+      </section>
     </div>
   </main>
 
@@ -135,6 +160,9 @@
     </a>
     <a href="#clientes" data-aba="clientes">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6.5 6.5 0 0 1 3.5 6"/></svg><span>Clientes</span>
+    </a>
+    <a href="#chamados" data-aba="chamados" id="ir-chamados" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.6v.6M12 17.2v.1"/></svg><span>Chamados</span><b class="ad-ilha-num" id="ilha-chamados" hidden>0</b>
     </a>
     <a href="/admin" class="ad-ilha-sai" id="ir-admin" hidden>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Painel</span>
@@ -165,6 +193,16 @@
         <label class="campo todo"><span>Roteiro</span><textarea name="roteiro" class="alto" maxlength="8000"></textarea></label>
         <label class="campo todo"><span>Legenda</span><textarea name="legenda" maxlength="4000"></textarea></label>
         <label class="campo todo"><span>Gravação e arte</span><textarea name="gravacao" maxlength="3000"></textarea></label>
+      </div>
+      <div class="eq-links-box">
+        <p class="ad-rotulo">Links (Drive, arte, referência)</p>
+        <ul class="eq-links-lista" id="f-links"></ul>
+        <div class="eq-link-add">
+          <select id="f-link-tipo" aria-label="Tipo do link"><option value="drive">Drive</option><option value="arte">Arte</option><option value="referencia">Referência</option><option value="outro">Outro</option></select>
+          <input id="f-link-url" type="url" maxlength="600" placeholder="https://..." aria-label="Endereço do link">
+          <input id="f-link-nome" maxlength="80" placeholder="Nome (opcional)" aria-label="Nome do link">
+          <button type="button" class="ad-botao" id="f-link-add">Adicionar</button>
+        </div>
       </div>
       <div>
         <p class="ad-rotulo">Histórico</p>
@@ -205,7 +243,7 @@
       <label class="campo"><span>Ajuste</span><textarea id="a-texto" maxlength="1500" rows="5" required style="min-height:130px;padding:.8rem;border-radius:10px;border:1px solid var(--borda-forte);background:#fff;font-size:1rem"></textarea></label>
       <p class="ad-erro" id="a-erro" role="alert"></p>
     </div>
-    <div class="eq-ficha-pe"><span style="flex:1"></span><button type="submit" class="btn btn-laranja btn-sem-seta">Voltar para a equipe</button></div>
+    <div class="eq-ficha-pe"><span style="flex:1"></span><button type="submit" class="btn btn-laranja btn-sem-seta">Mandar para Ajuste</button></div>
   </form>
 </dialog>
 
@@ -227,5 +265,6 @@
 <script src="/js/painel-base.js"></script>
 <script src="/js/cronograma-pdf.js"></script>
 <script src="/js/equipe.js"></script>
+<script src="/js/ajuda.js"></script>
 </body>
 </html>
