@@ -3,7 +3,7 @@ import { createHash, timingSafeEqual } from 'node:crypto';
 
 const hash = s => createHash('sha256').update(String(s)).digest();
 // tira espaços e quebras de linha das pontas (comuns ao colar a senha na Vercel ou no celular)
-const limpa = s => String(s ?? '').normalize('NFC').trim();
+const limpa = s => String(s ?? '').normalize('NFC').trim().replace(/^(["'])(.*)\1$/s, '$2').trim(); // também tira aspas coladas junto
 export function senhaConfere(enviada, certa) {
   enviada = limpa(enviada); certa = limpa(certa);
   if (!certa || !enviada) return false;
@@ -30,15 +30,18 @@ export async function liberado(req, res) {
   return true;
 }
 
+// aceita também o nome no plural (FUNCIONARIAS_SENHAS), como foi criado na Vercel
+const senhaDaEquipe = () => process.env.FUNCIONARIAS_SENHA || process.env.FUNCIONARIAS_SENHAS;
+
 // Painel da equipe (/equipe): entra com a senha das funcionárias (FUNCIONARIAS_SENHA) ou com a do painel da Brunna.
 // Devolve 'dona' (Brunna: aprova e gera link do cliente), 'equipe' ou false (já respondeu o erro).
 export async function papelEquipe(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   res.setHeader('X-Robots-Tag', 'noindex, nofollow');
   const enviada = senhaDoPedido(req);
-  const papel = senhaConfere(enviada, process.env.EQUIPE_SENHA) ? 'dona' : senhaConfere(enviada, process.env.FUNCIONARIAS_SENHA) ? 'equipe' : null;
+  const papel = senhaConfere(enviada, process.env.EQUIPE_SENHA) ? 'dona' : senhaConfere(enviada, senhaDaEquipe()) ? 'equipe' : null;
   if (!papel) {
-    if (!process.env.FUNCIONARIAS_SENHA && !process.env.EQUIPE_SENHA) { res.status(503).json({ erro: 'A senha da equipe ainda não foi configurada na Vercel (FUNCIONARIAS_SENHA).' }); return false; }
+    if (!senhaDaEquipe() && !process.env.EQUIPE_SENHA) { res.status(503).json({ erro: 'A senha da equipe ainda não foi configurada na Vercel (FUNCIONARIAS_SENHA).' }); return false; }
     await new Promise(r => setTimeout(r, 1000));
     res.status(401).json({ erro: 'Senha incorreta.' });
     return false;
