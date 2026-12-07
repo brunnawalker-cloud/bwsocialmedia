@@ -26,6 +26,7 @@
       ? `<iframe class="ap-player" src="https://drive.google.com/file/d/${esc(d)}/preview" allow="autoplay; fullscreen" allowfullscreen loading="lazy" title="Vídeo: ${esc(i.titulo)}"></iframe>
          <a class="ap-abrir" href="${esc(i.video_url)}" target="_blank" rel="noopener noreferrer">Não abriu? Assistir no Drive</a>`
       : i.video_url ? `<a class="ap-video" href="${esc(i.video_url)}" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>Assistir</a>` : '';
+    const artes = (i.links || []).filter(l => l.url !== i.video_url).map(l => `<a class="ap-abrir ap-link" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.nome || (l.tipo === 'arte' ? 'Ver a arte' : 'Abrir no Drive'))} ↗</a>`).join('');
     const texto = (rot, t, abre) => t ? `<div class="ap-texto${!abre && t.length > 260 ? ' curto' : ''}"><b>${rot}</b><p>${esc(t)}</p>${!abre && t.length > 260 ? '<button type="button" class="ap-mais">ver tudo</button>' : ''}</div>` : '';
     const status = !r ? '' : r.acao === 'aprovar'
       ? '<p class="ap-status ok">Aprovado ✓</p>'
@@ -34,6 +35,7 @@
       <div class="ap-topo">${i.formato ? `<span class="ap-selo">${esc(i.formato)}</span>` : ''}<span>${esc(quando(i.data, i.hora))}</span></div>
       <h2>${esc(i.titulo)}</h2>
       ${midia}
+      ${artes ? `<div class="ap-links">${artes}</div>` : ''}
       ${texto('Legenda', i.legenda)}
       ${!i.video_url ? texto('Roteiro', i.roteiro, true) : ''}
       ${status}
@@ -71,7 +73,7 @@
     const det = $('#ap-feitos');
     det.hidden = !antigos.length;
     det.querySelector('summary').textContent = `Aprovados recentemente (${antigos.length})`;
-    det.querySelector('ul').innerHTML = antigos.map(i => `<li>${esc(i.titulo)}<span>${i.etapa === 'postado' ? 'postado' : 'aprovado'} ✓</span></li>`).join('');
+    det.querySelector('ul').innerHTML = antigos.map(i => `<li>${esc(i.titulo)}<span>${i.etapa === 'programado' ? 'programado' : 'aprovado'} ✓</span></li>`).join('');
   }
 
   function vai(n) { revendo = !faltam().length; pos = Math.max(0, Math.min(fila.length - 1, n)); desenha(); scrollTo({ top: 0, behavior: 'smooth' }); }
@@ -149,7 +151,7 @@
   function comeca(j) {
     $('#ap-titulo').textContent = `Oi, ${j.cliente}!`;
     itens = j.itens || [];
-    fila = itens.filter(i => i.etapa === 'cliente').map(i => i.id);
+    fila = itens.filter(i => i.etapa === 'aprovacao').map(i => i.id);
     pos = 0; desenha();
   }
 
