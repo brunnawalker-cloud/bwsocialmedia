@@ -8,6 +8,10 @@
 //   PATCH  ?id=1 { campos, por }          → muda o conteúdo; mudar o status entra no histórico
 //   DELETE ?id=1                          → exclui o conteúdo
 //   POST   ?acao=link&cliente=1           → cria o link de aprovação do cliente (só a Brunna)
+//   POST   ?acao=pendencias { itens:[{ texto, cliente_id, responsavel, prazo, feito }], origem, por }
+//                                         → pendências (checklist); repetida aberta não duplica, e "feito" marca a que já existe
+//   PATCH  ?pendencia=1 { feito, texto, prazo, responsavel, cliente_id, por } → muda/ticka a pendência
+//   DELETE ?pendencia=1                   → tira a pendência
 import { randomBytes } from 'node:crypto';
 import { papelEquipe } from './_senha.js';
 import { db } from './_db.js';
@@ -47,13 +51,14 @@ function bloqueio(papel, atual, nova, comCliente) {
   return null;
 }
 
+const PEND = `id, texto, cliente_id, responsavel, to_char(prazo, 'YYYY-MM-DD') AS prazo, feito, feito_por, feito_em, origem, criado_por, criado_em`;
 const SAIDA = `c.id, c.cliente_id, to_char(c.data, 'YYYY-MM-DD') AS data, c.hora, c.formato, c.modelo, c.titulo, c.intencao, c.roteiro, c.legenda,
   c.gravacao, c.etapa, c.com_cliente, c.ordem, c.responsavel, c.video_url, c.links, c.ajuste, c.ajuste_por, c.origem, c.historico, c.atualizado_em`;
 
 export default async function handler(req, res) {
   const papel = await papelEquipe(req, res); if (!papel) return;
   const sql = await db();
-  const { id, acao, pessoa, cliente } = req.query;
+  const { id, acao, pessoa, cliente, pendencia } = req.query;
   let b = req.body;
   if (typeof b === 'string') { try { b = JSON.parse(b); } catch { b = {}; } }
   b = b && typeof b === 'object' ? b : {};
@@ -67,15 +72,16 @@ export default async function handler(req, res) {
 
   try {
     if (req.method === 'GET') {
-      const [pessoas, clientes, conteudos, chamados] = await Promise.all([
+      const [pessoas, clientes, conteudos, chamados, pendencias] = await Promise.all([
         sql`SELECT id, nome FROM equipe_pessoas WHERE ativo ORDER BY nome`,
         sql`SELECT id, nome, instagram, nicho, tipo, logo, telefone, contato, aprovacao_codigo FROM clientes WHERE status = 'fechado' AND (fim IS NULL OR fim >= date_trunc('month', now())) ORDER BY nome`,
         sql.query(`SELECT ${SAIDA} FROM conteudos c LEFT JOIN clientes k ON k.id = c.cliente_id
                    WHERE (c.cliente_id IS NULL OR k.status = 'fechado') AND (c.data IS NULL OR c.data >= now() - interval '120 days' OR c.etapa <> 'programado')
                    ORDER BY c.data NULLS LAST, c.hora NULLS LAST, c.id`),
         papel === 'dona' ? sql`SELECT count(*)::int AS n FROM chamados WHERE NOT resolvido` : [{ n: 0 }],
+        sql.query(`SELECT ${PEND} FROM pendencias WHERE NOT feito OR feito_em > now() - interval '14 days' ORDER BY feito, prazo NULLS LAST, id`),
       ]);
-      return res.status(200).json({ papel, etapas: ETAPAS, pessoas, clientes, conteudos, chamados_abertos: chamados[0].n });
+      return res.status(200).json({ papel, etapas: ETAPAS, pessoas, clientes, conteudos, pendencias, chamados_abertos: chamados[0].n });
     }
 
     if (req.method === 'POST' && acao === 'pessoa') {
@@ -98,13 +104,57 @@ export default async function handler(req, res) {
       return res.status(200).json({ codigo: c.aprovacao_codigo });
     }
 
+    // ——— pendências (checklist da aba Pendências) ———
+    if (req.method === 'POST' && acao === 'pendencias') {
+      const por = quem(b.por), origem = ['manual', 'texto', 'imagem', 'audio'].includes(b.origem) ? b.origem : 'manual';
+      const itens = (Array.isArray(b.itens) ? b.itens : []).slice(0, 200)
+        .map(i => ({ texto: limpa(i?.texto, 500), cliente_id: i?.cliente_id ?? null, responsavel: limpa(i?.responsavel, 60), prazo: data(i?.prazo), feito: i?.feito === true }))
+        .filter(i => i.texto);
+      if (!itens.length) return res.status(400).json({ erro: 'Escreva a pendência.' });
+      const abertas = await sql`SELECT id, lower(texto) AS t, cliente_id FROM pendencias WHERE NOT feito`;
+      const chave = (t, c) => `${c ?? 'b'}|${t.toLowerCase()}`;
+      const mapa = new Map(abertas.map(a => [chave(a.t, a.cliente_id), a.id]));
+      const criadas = []; let feitas = 0, repetidas = 0;
+      for (const i of itens) {
+        const a = await alvo(i.cliente_id); if (!a.ok) a.id = null;
+        const ja = mapa.get(chave(i.texto, a.id));
+        if (ja) {
+          if (i.feito) { await sql`UPDATE pendencias SET feito = true, feito_por = ${por}, feito_em = now() WHERE id = ${ja} AND NOT feito`; feitas++; }
+          else repetidas++;
+          continue;
+        }
+        const [n] = await sql.query(`INSERT INTO pendencias (texto, cliente_id, responsavel, prazo, feito, feito_por, feito_em, origem, criado_por)
+          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING ${PEND}`,
+          [i.texto, a.id, i.responsavel, i.prazo, i.feito, i.feito ? por : null, i.feito ? new Date().toISOString() : null, origem, por]);
+        mapa.set(chave(i.texto, a.id), n.id); criadas.push(n);
+      }
+      return res.status(200).json({ criadas, novas: criadas.length, feitas, repetidas });
+    }
+    if (req.method === 'PATCH' && pendencia) {
+      const c = {}, por = quem(b.por);
+      if ('texto' in b) { c.texto = limpa(b.texto, 500); if (!c.texto) return res.status(400).json({ erro: 'A pendência precisa de um texto.' }); }
+      if ('prazo' in b) c.prazo = data(b.prazo);
+      if ('responsavel' in b) c.responsavel = limpa(b.responsavel, 60);
+      if ('cliente_id' in b) { const a = await alvo(b.cliente_id); if (!a.ok) return res.status(400).json({ erro: 'Cliente não encontrado.' }); c.cliente_id = a.id; }
+      if ('feito' in b) { c.feito = b.feito === true; c.feito_por = c.feito ? por : null; c.feito_em = c.feito ? new Date().toISOString() : null; }
+      const chaves = Object.keys(c);
+      if (!chaves.length) return res.status(400).json({ erro: 'Nada para mudar.' });
+      const [p] = await sql.query(`UPDATE pendencias SET ${chaves.map((k, i) => `${k} = $${i + 2}`).join(', ')} WHERE id = $1 RETURNING ${PEND}`, [Number(pendencia), ...chaves.map(k => c[k])]);
+      if (!p) return res.status(404).json({ erro: 'Pendência não encontrada.' });
+      return res.status(200).json({ pendencia: p });
+    }
+    if (req.method === 'DELETE' && pendencia) {
+      await sql`DELETE FROM pendencias WHERE id = ${Number(pendencia)}`;
+      return res.status(200).json({ ok: true });
+    }
+
     if (req.method === 'POST' && acao === 'importar') {
       const a = await alvo(b.cliente_id);
       if (!a.ok) return res.status(400).json({ erro: 'Escolha um cliente atual (ou o quadro da Brunna).' });
       const itens = (Array.isArray(b.itens) ? b.itens : []).slice(0, 150).map(campos).filter(i => i.titulo);
       if (!itens.length) return res.status(400).json({ erro: 'Nenhum conteúdo para trazer. Confira se os títulos estão preenchidos.' });
-      const origem = ['pdf', 'imagem', 'texto'].includes(b.origem) ? b.origem : 'pdf';
-      const nomeOrigem = { pdf: 'do PDF', imagem: 'do print', texto: 'digitado' }[origem];
+      const origem = ['pdf', 'imagem', 'texto', 'audio'].includes(b.origem) ? b.origem : 'pdf';
+      const nomeOrigem = { pdf: 'do PDF', imagem: 'do print', texto: 'digitado', audio: 'do áudio' }[origem];
       const por = quem(b.por), lote = new Date().toISOString();
       const existentes = a.id === null
         ? await sql`SELECT to_char(data, 'YYYY-MM-DD') AS data, lower(titulo) AS titulo FROM conteudos WHERE cliente_id IS NULL`
