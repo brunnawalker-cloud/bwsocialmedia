@@ -102,3 +102,11 @@ CREATE TABLE IF NOT EXISTS chamados (
   resolvido boolean NOT NULL DEFAULT false, resolvido_em timestamptz, criado_em timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS chamados_abertos ON chamados (resolvido, criado_em DESC);
+
+-- PENDÊNCIAS (aba Pendências do /equipe): checklist de tarefas soltas; os conteúdos da semana entram junto na tela
+CREATE TABLE IF NOT EXISTS pendencias (
+  id serial PRIMARY KEY, texto text NOT NULL, cliente_id int REFERENCES clientes(id) ON DELETE SET NULL,
+  responsavel text, prazo date, feito boolean NOT NULL DEFAULT false, feito_por text, feito_em timestamptz,
+  origem text NOT NULL DEFAULT 'manual', criado_por text, criado_em timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS pendencias_abertas ON pendencias (feito, prazo);
