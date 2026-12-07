@@ -3,6 +3,7 @@
 //   GET                                   → { papel, etapas, pessoas, clientes, conteudos, chamados_abertos }
 //   POST   ?acao=pessoa { nome }          → cadastra uma funcionária
 //   DELETE ?pessoa=1                      → tira da lista (só a Brunna)
+//   PATCH  ?pessoa=1 { telefone, formatos } → WhatsApp e formatos que a pessoa faz (só a Brunna)
 //   POST   { cliente_id, titulo, ... }    → novo conteúdo (cliente_id null = quadro da Brunna)
 //   POST   ?acao=importar { cliente_id, itens, por, origem } → conteúdos do cronograma (PDF, print ou digitado); pula os repetidos
 //   PATCH  ?id=1 { campos, por }          → muda o conteúdo; mudar o status entra no histórico
@@ -19,6 +20,7 @@ import { db } from './_db.js';
 export const ETAPAS = { pendente: 'Pendente', producao: 'Em produção', aprovacao: 'Em aprovação', ajuste: 'Ajuste', aprovado: 'Aprovado', programado: 'Programado' };
 const TEXTO = { titulo: 200, hora: 10, formato: 40, modelo: 60, intencao: 80, roteiro: 8000, legenda: 4000, gravacao: 3000, responsavel: 60, ajuste: 1500 };
 const TIPOS_LINK = ['drive', 'arte', 'referencia', 'outro'];
+const FORMATOS = ['video', 'carrossel', 'estatico', 'stories'];
 
 const limpa = (v, max) => (typeof v === 'string' ? v.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').trim().slice(0, max) : '') || null;
 const data = v => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(new Date(v + 'T12:00:00Z')) ? v : null);
@@ -73,7 +75,7 @@ export default async function handler(req, res) {
   try {
     if (req.method === 'GET') {
       const [pessoas, clientes, conteudos, chamados, pendencias] = await Promise.all([
-        sql`SELECT id, nome FROM equipe_pessoas WHERE ativo ORDER BY nome`,
+        sql`SELECT id, nome, telefone, formatos FROM equipe_pessoas WHERE ativo ORDER BY nome`,
         sql`SELECT id, nome, instagram, nicho, tipo, logo, telefone, contato, aprovacao_codigo FROM clientes WHERE status = 'fechado' AND (fim IS NULL OR fim >= date_trunc('month', now())) ORDER BY nome`,
         sql.query(`SELECT ${SAIDA} FROM conteudos c LEFT JOIN clientes k ON k.id = c.cliente_id
                    WHERE (c.cliente_id IS NULL OR k.status = 'fechado') AND (c.data IS NULL OR c.data >= now() - interval '120 days' OR c.etapa <> 'programado')
@@ -81,13 +83,25 @@ export default async function handler(req, res) {
         papel === 'dona' ? sql`SELECT count(*)::int AS n FROM chamados WHERE NOT resolvido` : [{ n: 0 }],
         sql.query(`SELECT ${PEND} FROM pendencias WHERE NOT feito OR feito_em > now() - interval '14 days' ORDER BY feito, prazo NULLS LAST, id`),
       ]);
+      // o WhatsApp da equipe só aparece para a Brunna
+      if (papel !== 'dona') pessoas.forEach(p => { p.telefone = null; });
       return res.status(200).json({ papel, etapas: ETAPAS, pessoas, clientes, conteudos, pendencias, chamados_abertos: chamados[0].n });
     }
 
     if (req.method === 'POST' && acao === 'pessoa') {
       const nome = limpa(b.nome, 60);
       if (!nome || nome.length < 2) return res.status(400).json({ erro: 'Escreva o nome.' });
-      const [p] = await sql`INSERT INTO equipe_pessoas (nome) VALUES (${nome}) ON CONFLICT (nome) DO UPDATE SET ativo = true RETURNING id, nome`;
+      const [p] = await sql`INSERT INTO equipe_pessoas (nome) VALUES (${nome}) ON CONFLICT (nome) DO UPDATE SET ativo = true RETURNING id, nome, telefone, formatos`;
+      return res.status(200).json({ pessoa: p });
+    }
+    if (req.method === 'PATCH' && pessoa) {
+      if (papel !== 'dona') return res.status(403).json({ erro: 'Só a Brunna muda os dados da equipe.' });
+      const tel = String(b.telefone || '').replace(/\D/g, '').slice(0, 15);
+      if (tel && tel.length < 10) return res.status(400).json({ erro: 'Confira o WhatsApp: precisa do DDD.' });
+      const formatos = (Array.isArray(b.formatos) ? b.formatos : []).filter(f => FORMATOS.includes(f));
+      const [p] = await sql`UPDATE equipe_pessoas SET telefone = ${tel || null}, formatos = ${JSON.stringify([...new Set(formatos)])}::jsonb
+                            WHERE id = ${Number(pessoa)} RETURNING id, nome, telefone, formatos`;
+      if (!p) return res.status(404).json({ erro: 'Pessoa não encontrada.' });
       return res.status(200).json({ pessoa: p });
     }
     if (req.method === 'DELETE' && pessoa) {
