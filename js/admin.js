@@ -85,17 +85,17 @@
       <linearGradient id="${id}a" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#CF9996" stop-opacity=".22"/><stop offset="1" stop-color="#CF9996" stop-opacity="0"/></linearGradient></defs>`;
     [...new Set([0, Math.round(max / 2), max])].forEach(v => {
       const y = Y(v);
-      s.append(svg('line', { x1: 0, x2: W, y1: y, y2: y, stroke: '#3A2128' }));
-      const t = svg('text', { x: W - 8, y: y - 5, 'text-anchor': 'end', 'font-size': 10, fill: '#B59EA0' }); t.textContent = fmt(v); s.append(t);
+      s.append(svg('line', { x1: 0, x2: W, y1: y, y2: y, stroke: '#EADFCF' }));
+      const t = svg('text', { x: W - 8, y: y - 5, 'text-anchor': 'end', 'font-size': 10, fill: '#8A6E72' }); t.textContent = fmt(v); s.append(t);
     });
     const d = suave(P), ult = P[P.length - 1];
     s.append(svg('path', { d: `${d}L${ult[0]},${H}L${P[0][0]},${H}Z`, fill: `url(#${id}a)` }));
     const traco = svg('path', { d, fill: 'none', stroke: `url(#${id}l)`, 'stroke-width': 2.6, 'stroke-linecap': 'round', pathLength: 1 });
     traco.style.strokeDasharray = 1; traco.style.strokeDashoffset = reduz ? 0 : 1;
     s.append(traco);
-    s.append(svg('circle', { cx: ult[0], cy: ult[1], r: 4.5, fill: '#CF9996', stroke: '#13090C', 'stroke-width': 2 }));
-    const guia = svg('line', { y1: 0, y2: H, stroke: '#B59EA0', 'stroke-opacity': .4, visibility: 'hidden' });
-    const ponto = svg('circle', { r: 4.5, fill: '#CF9996', stroke: '#13090C', 'stroke-width': 2, visibility: 'hidden' });
+    s.append(svg('circle', { cx: ult[0], cy: ult[1], r: 4.5, fill: '#CF9996', stroke: '#FFFFFF', 'stroke-width': 2 }));
+    const guia = svg('line', { y1: 0, y2: H, stroke: '#8A6E72', 'stroke-opacity': .4, visibility: 'hidden' });
+    const ponto = svg('circle', { r: 4.5, fill: '#CF9996', stroke: '#FFFFFF', 'stroke-width': 2, visibility: 'hidden' });
     s.append(guia, ponto);
     const area = svg('rect', { width: W, height: H, fill: 'transparent' });
     area.addEventListener('pointermove', e => {
@@ -123,7 +123,7 @@
     s.innerHTML = '<defs><linearGradient id="pcol" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#DDB0AD"/><stop offset="1" stop-color="#E0505A"/></linearGradient></defs>';
     pontos.forEach((p, i) => {
       const h = p.v ? Math.max(4, (p.v / max) * (H - 36)) : 2, x = 12 + i * (larg + gap), y = H - 14 - h;
-      const r = svg('rect', { x, y: H - 14, width: Math.max(1, larg), height: 0, rx: Math.min(6, larg / 2), fill: p.v ? 'url(#pcol)' : '#3A2128' });
+      const r = svg('rect', { x, y: H - 14, width: Math.max(1, larg), height: 0, rx: Math.min(6, larg / 2), fill: p.v ? 'url(#pcol)' : '#EFE5D6' });
       r.style.transition = `y .9s cubic-bezier(.2,.9,.25,1) ${i * 12}ms, height .9s cubic-bezier(.2,.9,.25,1) ${i * 12}ms`;
       r.addEventListener('pointermove', e => mostraDica(e.clientX, e.clientY, p.rotulo, [[nome, moeda ? brl(p.v) : fmt(p.v)]]));
       r.addEventListener('pointerleave', escondeDica);
@@ -145,8 +145,8 @@
     const s = svg('svg', { width: W, height: H });
     s.innerHTML = `<defs><linearGradient id="ond" x1="0" x2="1"><stop offset=".1" stop-color="#8C4A5E"/><stop offset=".9" stop-color="#B5637A"/></linearGradient>
       <linearGradient id="onc" x1="0" x2="1"><stop offset=".1" stop-color="#E0505A"/><stop offset=".9" stop-color="#CF9996"/></linearGradient></defs>`;
-    s.append(svg('line', { x1: 18, x2: W - 18, y1: meio, y2: meio, stroke: '#3A2128' }));
-    [0, 6, 12, 18, 23].forEach(h => { const t = svg('text', { x: X(h), y: H - 4, 'text-anchor': 'middle', 'font-size': 10, fill: '#B59EA0' }); t.textContent = `${h}h`; s.append(t); });
+    s.append(svg('line', { x1: 18, x2: W - 18, y1: meio, y2: meio, stroke: '#EADFCF' }));
+    [0, 6, 12, 18, 23].forEach(h => { const t = svg('text', { x: X(h), y: H - 4, 'text-anchor': 'middle', 'font-size': 10, fill: '#8A6E72' }); t.textContent = `${h}h`; s.append(t); });
     const pd = svg('path', { fill: 'none', stroke: 'url(#ond)', 'stroke-width': 2.6, 'stroke-linecap': 'round' });
     const pc = svg('path', { fill: 'none', stroke: 'url(#onc)', 'stroke-width': 2.6, 'stroke-linecap': 'round' });
     s.append(pd, pc);
@@ -156,7 +156,7 @@
     };
     if (reduz) desenha(1);
     else { const t0 = performance.now(); const f = t => { const p = Math.min(1, (t - t0) / 1300); desenha(ease(p)); if (p < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); }
-    const guia = svg('line', { y1: 6, y2: H - 16, stroke: '#B59EA0', 'stroke-opacity': .4, visibility: 'hidden' });
+    const guia = svg('line', { y1: 6, y2: H - 16, stroke: '#8A6E72', 'stroke-opacity': .4, visibility: 'hidden' });
     s.append(guia);
     const area = svg('rect', { width: W, height: H, fill: 'transparent' });
     area.addEventListener('pointermove', e => {
@@ -171,12 +171,12 @@
 
   /* ---------- rosca de aparelhos ---------- */
   const NOME_APARELHO = { desktop: 'Computador', celular: 'Celular', tablet: 'Tablet', outro: 'Outro' };
-  const CORES = ['#CF9996', '#8C4A5E', '#E0505A', '#B5637A', '#F5EFDC', '#7A5C63'];
+  const CORES = ['#CF9996', '#8C4A5E', '#E0505A', '#B5637A', '#3D0E18', '#D9C2B0'];
   function rosca(caixa, itens) {
     caixa.replaceChildren();
     const total = itens.reduce((a, b) => a + b.n, 0);
     const s = svg('svg', { viewBox: '0 0 120 120' });
-    s.append(svg('circle', { cx: 60, cy: 60, r: 46, fill: 'none', stroke: '#3A2128', 'stroke-width': 16 }));
+    s.append(svg('circle', { cx: 60, cy: 60, r: 46, fill: 'none', stroke: '#EADFCF', 'stroke-width': 16 }));
     let ac = 0;
     const C = 2 * Math.PI * 46;
     itens.forEach((it, i) => {
@@ -188,8 +188,8 @@
       requestAnimationFrame(() => requestAnimationFrame(() => arco.setAttribute('stroke-dasharray', `${Math.max(0, parte * C - 1.5)} ${C}`)));
       ac += parte;
     });
-    const t = svg('text', { x: 60, y: 58, 'text-anchor': 'middle', 'font-size': 20, 'font-weight': 600, fill: '#F5EFDC', 'font-family': 'Bodoni Moda' }); t.textContent = fmt(total);
-    const t2 = svg('text', { x: 60, y: 74, 'text-anchor': 'middle', 'font-size': 9, fill: '#B59EA0' }); t2.textContent = 'sessões';
+    const t = svg('text', { x: 60, y: 58, 'text-anchor': 'middle', 'font-size': 20, 'font-weight': 600, fill: '#3D0E18', 'font-family': 'Bodoni Moda' }); t.textContent = fmt(total);
+    const t2 = svg('text', { x: 60, y: 74, 'text-anchor': 'middle', 'font-size': 9, fill: '#8A6E72' }); t2.textContent = 'sessões';
     s.append(t, t2);
     const ul = el('ul');
     if (!itens.length) ul.append(el('li', '', 'Ainda sem sessões.'));
@@ -412,20 +412,20 @@
   });
 
   /* ---------- abas (menu flutuante) ---------- */
-  const ABAS = ['geral', 'trajeto', 'clientes', 'contratos', 'financeiro', 'plano'];
+  const ABAS = ['geral', 'clientes', 'contratos', 'financeiro', 'plano'];
   let aba = 'geral';
   function mostraAba(nova, rola = true) {
     aba = ABAS.includes(nova) ? nova : 'geral';
     $$('.ad-bloco').forEach(b => { b.hidden = b.dataset.aba !== aba; });
     $$('.ad-ilha a').forEach(a => { if (a.dataset.aba === aba) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
     if (rola) scrollTo({ top: 0, behavior: reduz ? 'auto' : 'smooth' });
-    if (aba === 'trajeto') carregaTelas();
+    if (aba === 'geral') carregaTelas();
     ABAS.forEach(a => document.body.classList.toggle('na-' + a, a === aba));
     document.dispatchEvent(new CustomEvent('ad-aba', { detail: aba })); // clientes, contratos e financeiro carregam quando a aba abre
     if (dados) requestAnimationFrame(desenha); // gráficos só têm tamanho quando a aba aparece
   }
   $('.ad-ilha').addEventListener('click', e => {
-    const a = e.target.closest('a'); if (!a) return;
+    const a = e.target.closest('a'); if (!a || !a.dataset.aba) return; // "Equipe" abre outra página
     e.preventDefault();
     history.replaceState(null, '', '#' + a.dataset.aba);
     mostraAba(a.dataset.aba);
@@ -489,7 +489,7 @@
   async function carrega(s) {
     const bt = $('#atualizar'); bt.classList.add('girando');
     try {
-      const r = await fetch(`/api/admin?dias=${dias}`, { headers: { Authorization: 'Bearer ' + s }, cache: 'no-store' });
+      const r = await fetch(`/api/admin?dias=${dias}`, { headers: { Authorization: 'Bearer ' + encodeURIComponent(s) }, cache: 'no-store' });
       if (r.status === 401) throw new Error('Senha incorreta.');
       if (!r.ok) throw new Error('Não deu para carregar agora. Tenta de novo.');
       dados = await r.json();
@@ -505,7 +505,7 @@
     e.preventDefault();
     $('#erro').textContent = '';
     const b = e.target.querySelector('button'); b.disabled = true;
-    try { await carrega($('#senha').value); } catch (err) { $('#erro').textContent = err.message; }
+    try { await carrega($('#senha').value.trim()); } catch (err) { $('#erro').textContent = err.message; }
     b.disabled = false;
   });
   $('.ad-periodo').addEventListener('click', e => {

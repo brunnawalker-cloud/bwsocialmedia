@@ -1,0 +1,143 @@
+// Painel da equipe (/equipe). Senha das funcionárias (FUNCIONARIAS_SENHA) ou a do painel da Brunna (EQUIPE_SENHA).
+// A equipe não vê valores nem contratos: só os clientes atuais e os conteúdos de cada um.
+//   GET                                   → { papel, pessoas, clientes, conteudos }
+//   POST   ?acao=pessoa { nome }          → cadastra uma funcionária
+//   DELETE ?pessoa=1                      → tira da lista (só a Brunna)
+//   POST   { cliente_id, titulo, ... }    → novo conteúdo
+//   POST   ?acao=importar { cliente_id, itens, por } → conteúdos lidos do PDF do cronograma (pula os repetidos)
+//   PATCH  ?id=1 { campos, por }          → muda o conteúdo; mudar a etapa entra no histórico
+//   DELETE ?id=1                          → exclui o conteúdo
+//   POST   ?acao=link&cliente=1           → cria o link de aprovação do cliente (só a Brunna)
+import { randomBytes } from 'node:crypto';
+import { papelEquipe } from './_senha.js';
+import { db } from './_db.js';
+
+export const ETAPAS = { pendente: 'Pendente', fazendo: 'Fazendo', interna: 'Aprovação da Brunna', cliente: 'Com o cliente', aprovado: 'Aprovado', postado: 'Postado' };
+// a equipe move entre estas; mandar para o cliente ou aprovar é com a Brunna
+const DA_EQUIPE = ['pendente', 'fazendo', 'interna', 'postado'];
+const TEXTO = { titulo: 200, hora: 10, formato: 40, modelo: 60, intencao: 80, roteiro: 8000, legenda: 4000, gravacao: 3000, responsavel: 60, ajuste: 1500 };
+
+const limpa = (v, max) => (typeof v === 'string' ? v.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').trim().slice(0, max) : '') || null;
+const data = v => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(new Date(v + 'T12:00:00Z')) ? v : null);
+const link = v => { const s = limpa(v, 600); return s && /^https:\/\/[^\s"'<>]+$/i.test(s) ? s : null; };
+const quem = v => limpa(v, 60) || 'Alguém da equipe';
+const evento = (por, texto) => JSON.stringify([{ em: new Date().toISOString(), por, texto }]);
+
+// só os campos conhecidos, já limpos
+function campos(b) {
+  const c = {};
+  for (const [k, max] of Object.entries(TEXTO)) if (k in b) c[k] = limpa(b[k], max);
+  if ('data' in b) c.data = data(b.data);
+  if ('video_url' in b) c.video_url = link(b.video_url);
+  return c;
+}
+
+const SAIDA = `c.id, c.cliente_id, to_char(c.data, 'YYYY-MM-DD') AS data, c.hora, c.formato, c.modelo, c.titulo, c.intencao, c.roteiro, c.legenda,
+  c.gravacao, c.etapa, c.ordem, c.responsavel, c.video_url, c.ajuste, c.origem, c.historico, c.atualizado_em`;
+
+export default async function handler(req, res) {
+  const papel = await papelEquipe(req, res); if (!papel) return;
+  const sql = await db();
+  const { id, acao, pessoa, cliente } = req.query;
+  let b = req.body;
+  if (typeof b === 'string') { try { b = JSON.parse(b); } catch { b = {}; } }
+  b = b && typeof b === 'object' ? b : {};
+
+  try {
+    if (req.method === 'GET') {
+      const [pessoas, clientes, conteudos] = await Promise.all([
+        sql`SELECT id, nome FROM equipe_pessoas WHERE ativo ORDER BY nome`,
+        sql`SELECT id, nome, instagram, nicho, tipo, logo, telefone, contato, aprovacao_codigo FROM clientes WHERE status = 'fechado' AND (fim IS NULL OR fim >= date_trunc('month', now())) ORDER BY nome`,
+        sql.query(`SELECT ${SAIDA} FROM conteudos c JOIN clientes k ON k.id = c.cliente_id
+                   WHERE k.status = 'fechado' AND (c.data IS NULL OR c.data >= now() - interval '120 days' OR c.etapa <> 'postado')
+                   ORDER BY c.data NULLS LAST, c.hora NULLS LAST, c.id`),
+      ]);
+      return res.status(200).json({ papel, etapas: ETAPAS, pessoas, clientes, conteudos });
+    }
+
+    if (req.method === 'POST' && acao === 'pessoa') {
+      const nome = limpa(b.nome, 60);
+      if (!nome || nome.length < 2) return res.status(400).json({ erro: 'Escreva o nome.' });
+      const [p] = await sql`INSERT INTO equipe_pessoas (nome) VALUES (${nome}) ON CONFLICT (nome) DO UPDATE SET ativo = true RETURNING id, nome`;
+      return res.status(200).json({ pessoa: p });
+    }
+    if (req.method === 'DELETE' && pessoa) {
+      if (papel !== 'dona') return res.status(403).json({ erro: 'Só a Brunna tira alguém da equipe.' });
+      await sql`UPDATE equipe_pessoas SET ativo = false WHERE id = ${Number(pessoa)}`;
+      return res.status(200).json({ ok: true });
+    }
+
+    if (req.method === 'POST' && acao === 'link') {
+      if (papel !== 'dona') return res.status(403).json({ erro: 'Só a Brunna cria o link de aprovação.' });
+      const codigo = randomBytes(15).toString('base64url');
+      const [c] = await sql`UPDATE clientes SET aprovacao_codigo = coalesce(aprovacao_codigo, ${codigo}) WHERE id = ${Number(cliente)} RETURNING aprovacao_codigo`;
+      if (!c) return res.status(404).json({ erro: 'Cliente não encontrado.' });
+      return res.status(200).json({ codigo: c.aprovacao_codigo });
+    }
+
+    const clienteOk = async cid => (await sql`SELECT 1 FROM clientes WHERE id = ${Number(cid)} AND status = 'fechado'`).length > 0;
+
+    if (req.method === 'POST' && acao === 'importar') {
+      if (!(await clienteOk(b.cliente_id))) return res.status(400).json({ erro: 'Escolha um cliente atual.' });
+      const itens = (Array.isArray(b.itens) ? b.itens : []).slice(0, 120).map(campos).filter(i => i.titulo);
+      if (!itens.length) return res.status(400).json({ erro: 'Nenhum conteúdo para trazer.' });
+      const por = quem(b.por), lote = new Date().toISOString();
+      const existentes = await sql`SELECT to_char(data, 'YYYY-MM-DD') AS data, lower(titulo) AS titulo FROM conteudos WHERE cliente_id = ${Number(b.cliente_id)}`;
+      const ja = new Set(existentes.map(e => `${e.data}|${e.titulo}`));
+      let novos = 0;
+      for (const i of itens) {
+        if (ja.has(`${i.data}|${i.titulo.toLowerCase()}`)) continue;
+        await sql`INSERT INTO conteudos (cliente_id, data, hora, formato, modelo, titulo, intencao, roteiro, legenda, gravacao, origem, lote, historico)
+                  VALUES (${Number(b.cliente_id)}, ${i.data ?? null}, ${i.hora ?? null}, ${i.formato ?? null}, ${i.modelo ?? null}, ${i.titulo}, ${i.intencao ?? null},
+                          ${i.roteiro ?? null}, ${i.legenda ?? null}, ${i.gravacao ?? null}, 'pdf', ${lote}, ${evento(por, 'Veio do PDF do cronograma')}::jsonb)`;
+        novos++;
+      }
+      return res.status(200).json({ novos, repetidos: itens.length - novos });
+    }
+
+    if (req.method === 'POST') {
+      if (!(await clienteOk(b.cliente_id))) return res.status(400).json({ erro: 'Escolha um cliente atual.' });
+      const c = campos(b);
+      if (!c.titulo) return res.status(400).json({ erro: 'Dê um nome para o conteúdo.' });
+      const [n] = await sql`INSERT INTO conteudos (cliente_id, data, hora, formato, titulo, historico)
+        VALUES (${Number(b.cliente_id)}, ${c.data ?? null}, ${c.hora ?? null}, ${c.formato ?? null}, ${c.titulo}, ${evento(quem(b.por), 'Criou o conteúdo')}::jsonb) RETURNING id`;
+      const [conteudo] = await sql.query(`SELECT ${SAIDA} FROM conteudos c WHERE c.id = $1`, [n.id]);
+      return res.status(200).json({ conteudo });
+    }
+
+    if (req.method === 'PATCH' && id) {
+      const [atual] = await sql`SELECT etapa FROM conteudos WHERE id = ${Number(id)}`;
+      if (!atual) return res.status(404).json({ erro: 'Conteúdo não encontrado.' });
+      const c = campos(b), por = quem(b.por), eventos = [];
+      if (b.etapa && b.etapa !== atual.etapa) {
+        if (!ETAPAS[b.etapa]) return res.status(400).json({ erro: 'Etapa desconhecida.' });
+        if (papel !== 'dona' && (!DA_EQUIPE.includes(b.etapa) || ['cliente', 'aprovado'].includes(atual.etapa) && b.etapa !== 'postado'))
+          return res.status(403).json({ erro: 'Mandar para o cliente e aprovar é com a Brunna.' });
+        if (b.etapa === 'postado' && papel !== 'dona' && atual.etapa !== 'aprovado') return res.status(403).json({ erro: 'Só dá para marcar como postado depois de aprovado.' });
+        c.etapa = b.etapa;
+        if (['interna', 'cliente', 'aprovado'].includes(b.etapa) && !('ajuste' in b)) c.ajuste = null;
+        eventos.push(`${ETAPAS[atual.etapa]} → ${ETAPAS[b.etapa]}`);
+      }
+      if (c.ajuste) eventos.push(`Pediu ajuste: ${c.ajuste}`);
+      if ('video_url' in c && c.video_url) eventos.push('Colocou o link do vídeo');
+      if ('ordem' in b && Number.isInteger(b.ordem)) c.ordem = b.ordem;
+      const chaves = Object.keys(c);
+      if (!chaves.length) return res.status(400).json({ erro: 'Nada para mudar.' });
+      const sets = chaves.map((k, i) => `${k} = $${i + 2}`).join(', ');
+      const hist = eventos.length ? `, historico = historico || $${chaves.length + 2}::jsonb` : '';
+      const params = [Number(id), ...chaves.map(k => c[k]), ...(eventos.length ? [JSON.stringify(eventos.map(t => ({ em: new Date().toISOString(), por, texto: t })))] : [])];
+      await sql.query(`UPDATE conteudos SET ${sets}${hist}, atualizado_em = now() WHERE id = $1`, params);
+      const [conteudo] = await sql.query(`SELECT ${SAIDA} FROM conteudos c WHERE c.id = $1`, [Number(id)]);
+      return res.status(200).json({ conteudo });
+    }
+
+    if (req.method === 'DELETE' && id) {
+      await sql`DELETE FROM conteudos WHERE id = ${Number(id)}`;
+      return res.status(200).json({ ok: true });
+    }
+    return res.status(405).json({ erro: 'Método não permitido.' });
+  } catch (e) {
+    console.error('[equipe]', e);
+    return res.status(500).json({ erro: 'Não deu agora. Tenta de novo.' });
+  }
+}

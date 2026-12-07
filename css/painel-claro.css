@@ -1,0 +1,61 @@
+/* Painel /admin em tema claro: papel creme, textos vinho, destaque rosé mais fechado para ler bem.
+   Troca as variáveis da base (que continuam escuras na página de assinatura do contrato). */
+body.pg-admin{
+  --preto:#FBF7EE;          /* fundo da página (e texto sobre botões escuros) */
+  --off:#3D0E18;            /* texto forte e fundo dos botões selecionados */
+  --tinta:#3D0E18;
+  --tinta-2:#7D6266;
+  --linha:#EADFCF;
+  --cartao:#FFFFFF;
+  --indigo:#F1E2DC;
+  --laranja:#A65A63;
+  --erro:#B42318;
+  --sup-1:#FFFFFF; --sup-2:#F4ECDF; --sup-3:#FAF6EE; --sup-4:#FFFFFF;
+  --borda:#EADFCF; --borda-forte:#DCCCB8;
+  --vidro:rgba(251,247,238,.9); --vidro-ilha:rgba(255,255,255,.94);
+  color-scheme:light;
+  background:var(--preto);color:var(--tinta);
+}
+.pg-admin ::selection{background:#EBC9C6;color:var(--off)}
+
+/* logo oficial */
+.logo-img{display:block;background:currentColor;-webkit-mask:url(/img/logo-bw.png) center/contain no-repeat;mask:url(/img/logo-bw.png) center/contain no-repeat;aspect-ratio:600/422}
+.ad-entrar-logo{width:110px;margin:0 auto .8rem;color:var(--off)}
+.ad-logo-img{width:52px;color:var(--off)}
+@media (max-width:640px){.ad-logo-img{width:44px}}
+
+/* sombras mais leves no claro */
+.pg-admin .ad-card,.pg-admin .ct-item{box-shadow:0 1px 2px rgba(61,14,24,.04),0 8px 24px -16px rgba(61,14,24,.18)}
+.pg-admin .ad-ilha{box-shadow:0 0 0 1px var(--linha),0 18px 40px -14px rgba(61,14,24,.35)}
+.pg-admin .ad-dica{box-shadow:0 12px 30px rgba(61,14,24,.18)}
+.pg-admin .pt-painel{box-shadow:-30px 0 60px -30px rgba(61,14,24,.35)}
+.pg-admin .ad-confirma::backdrop,.pg-admin .ct-janela::backdrop{background:rgba(61,14,24,.35)}
+
+/* botões e campos */
+.pg-admin .btn-laranja{background:var(--off);color:#FBF7EE}
+.pg-admin .btn-laranja:hover{background:#5A1B27}
+.pg-admin .btn-contorno:hover{background:var(--off);color:#FBF7EE;border-color:var(--off)}
+.pg-admin .campo input,.pg-admin .campo select,.pg-admin .campo textarea{border-color:var(--borda-forte);background:#fff}
+.pg-admin .campo input:focus,.pg-admin .campo select:focus,.pg-admin .campo textarea:focus{background:#fff}
+.pg-admin .campo input::placeholder,.pg-admin input::placeholder,.pg-admin textarea::placeholder{color:#A48E90}
+.pg-admin .ad-ao-vivo{color:#B42330;background:rgba(224,80,90,.1)}
+.pg-admin .ad-perigo,.pg-admin .pl-salvo.erro{color:#fff}
+
+/* contrato: a folha fica branca sobre o creme */
+.pg-admin .ct-papel{background:#fff;border:1px solid var(--linha)}
+.pg-admin .ct-prova-fotos .ct-prova-ass{background:#fff;border:1px solid var(--linha)}
+
+/* verdes e vermelhos com mais contraste no claro */
+.pg-admin .pt{--pt-verde:#2E7D4F}
+
+/* textos coloridos pensados para fundo escuro: versões mais fechadas */
+.pg-admin .ad-sobe,.pg-admin .ct-verde,.pg-admin .ct-salvo{color:#2E7D4F}
+.pg-admin .pt-st-fechado{--pt-cor:#2E7D4F}
+.pg-admin .ct-laranja,.pg-admin .ct-quem[data-quem=equipe] small,.pg-admin .ct-aviso-titulo{color:#8E4852}
+.pg-admin .ct-quem[data-quem=pessoa] code,.pg-admin .ct-pessoa-aviso{color:#5B3A8C}
+.pg-admin .ct-apagado{background:#F1EAE0;color:#8A7074}
+.pg-admin .pl-vermelho,.pg-admin .pl-li-risco .pl-r,.pg-admin .pl-li-risco .pl-dt{color:#B42330}
+.pg-admin .pl-auto{color:#8E4852}
+.pg-admin .pl-dias .viagem{background:#DCE8F5;color:#1F3A57}
+.pg-admin .pl-auto-viagem{background:#DCE8F5;color:#1F3A57}
+.pg-admin .pt-st[aria-checked=true]{color:#fff}

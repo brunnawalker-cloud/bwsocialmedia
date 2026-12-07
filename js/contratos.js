@@ -22,57 +22,8 @@
   };
   const preenche = (t, v, deixa = []) => { const c = calcula(t, v); return String(t).replace(CAMPO, (todo, n) => deixa.includes(n) ? todo : String(c[n] ?? '').trim() || `[${n}]`).replace(/\b1 stories\b/g, '1 story').replace(/\b1 reels\b/g, '1 reel'); };
   const daPessoa = m => (m.campos_pessoa || []).filter(c => camposDe(m.texto).includes(c));
-  const EXEMPLO_NOME = 'Gestão de redes sociais';
-  const EXEMPLO_PESSOA = ['Nome ou razão social', 'CPF ou CNPJ', 'Endereço completo', 'Representante'];
-  const EXEMPLO = `# Contrato de prestação de serviços de social media
-
-CONTRATADA: **Brunna Walker**, CPF/CNPJ [seu documento], com endereço em [seu endereço], Vila Velha (ES), doravante "CONTRATADA".
-
-CONTRATANTE: **{{Nome ou razão social}}**, CPF/CNPJ {{CPF ou CNPJ}}, com endereço em {{Endereço completo}}, representada por {{Representante}}, doravante "CONTRATANTE".
-
-# Cláusula 1 · Objeto
-A CONTRATADA presta à CONTRATANTE o serviço de gestão de redes sociais do perfil {{Perfil do Instagram}}, com esta entrega por mês:
-
-| Entrega | Por mês |
-| Posts no feed | {{Posts=8}} |
-| Reels | {{Reels=4}} |
-| Stories | {{Stories=12}} |
-| **Total** | **{{Total de entregas}}** |
-
-O serviço inclui:
-
-- planejamento mensal de conteúdo, enviado para aprovação até o dia 25 do mês anterior;
-- criação das legendas e da arte de cada post;
-- agendamento e publicação nos dias combinados;
-- relatório mensal com os principais resultados.
-
-# Cláusula 2 · O que não está incluído
-Não fazem parte deste contrato, salvo combinado por escrito: o valor investido em anúncios (pago pela CONTRATANTE direto à plataforma), gravações presenciais fora do combinado, atendimento de mensagens e comentários e criação de identidade visual.
-
-# Cláusula 3 · Compromissos da CONTRATANTE
-- Enviar fotos, vídeos, informações e acessos necessários a tempo de cumprir o planejamento.
-- Aprovar ou pedir ajustes no planejamento em até 3 (três) dias úteis. Se a aprovação atrasar, as datas de publicação podem ser remarcadas.
-- Cada conteúdo inclui até 2 (duas) rodadas de ajustes. Ajustes extras ou troca de pauta já aprovada podem ser cobrados à parte.
-
-# Cláusula 4 · Valor e pagamento
-A CONTRATANTE paga à CONTRATADA **{{Valor mensal}} por mês**, até o dia **{{Dia do vencimento}}** de cada mês, por {{Forma de pagamento}}. Em caso de atraso, incidem multa de 2% e juros de 1% ao mês, e as publicações podem ser pausadas até a regularização.
-
-# Cláusula 5 · Vigência e cancelamento
-Este contrato vale por {{Vigência}} a partir de {{Data de início}} e se renova automaticamente pelo mesmo período se nenhuma das partes avisar o contrário. Qualquer parte pode cancelar com aviso por escrito de 30 (trinta) dias; o mês em andamento é pago integralmente.
-
-# Cláusula 6 · Uso dos conteúdos e portfólio
-Depois de pagos, os conteúdos produzidos podem ser usados pela CONTRATANTE nas redes e canais dela. A CONTRATADA pode mostrar os trabalhos no próprio portfólio, salvo pedido contrário por escrito.
-
-# Cláusula 7 · Sigilo e dados
-Senhas, acessos e informações recebidas ficam em sigilo e são usados só para este serviço, conforme a Lei Geral de Proteção de Dados (Lei 13.709/2018).
-
-# Cláusula 8 · Resultados
-A CONTRATADA se compromete com a qualidade e a constância do trabalho. Seguidores, alcance e vendas dependem de fatores fora do controle dela e não são garantidos.
-
-# Cláusula 9 · Foro
-Fica eleito o foro da comarca de Vila Velha (ES) para resolver qualquer questão deste contrato.
-
-As partes concordam com este contrato, assinado eletronicamente.`;
+  // modelos prontos (js/contrato-modelos.js): gestão completa e captação de conteúdo
+  const PRONTOS = window.bwModelosProntos || [];
 
   const senha = () => { try { return sessionStorage.getItem('bw-painel') || ''; } catch { return ''; } };
   const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
@@ -84,7 +35,7 @@ As partes concordam com este contrato, assinado eletronicamente.`;
   async function api(metodo, query = '', corpo) {
     const r = await fetch('/api/contratos' + query, {
       method: metodo, cache: 'no-store',
-      headers: { Authorization: 'Bearer ' + senha(), ...(corpo ? { 'Content-Type': 'application/json' } : {}) },
+      headers: { Authorization: 'Bearer ' + encodeURIComponent(senha()), ...(corpo ? { 'Content-Type': 'application/json' } : {}) },
       body: corpo ? JSON.stringify(corpo) : undefined,
     });
     const d = await r.json().catch(() => ({}));
@@ -126,7 +77,7 @@ As partes concordam com este contrato, assinado eletronicamente.`;
     if (!lista.length) {
       const nada = !contratos.length;
       vazio.replaceChildren(el('p', 'ct-vazio-titulo', nada ? 'Nenhum contrato ainda' : 'Nada por aqui'),
-        el('p', '', nada ? (modelos.length ? 'Clique em "Novo contrato", escolha o modelo, preencha e envie.' : 'Comece criando um modelo: já deixamos um de gestão de redes sociais pronto para você ajustar.') : 'Nenhum contrato com esse status.'));
+        el('p', '', nada ? (modelos.length ? 'Clique em "Novo contrato", escolha o modelo, preencha e envie.' : 'Comece criando um modelo: já deixamos os seus contratos de gestão completa e de captação prontos para você ajustar.') : 'Nenhum contrato com esse status.'));
       if (nada) { const b = el('button', 'btn btn-laranja btn-sem-seta', modelos.length ? '+ Novo contrato' : 'Criar primeiro modelo'); b.type = 'button'; b.onclick = () => (modelos.length ? abreEnviar() : abreModelos()); vazio.append(b); }
     }
   }
@@ -261,12 +212,30 @@ As partes concordam com este contrato, assinado eletronicamente.`;
   }
   function editaModelo(m) {
     modeloAberto = m;
-    fEditor.nome.value = m ? m.nome : (modelos.length ? '' : EXEMPLO_NOME);
-    fEditor.texto.value = m ? m.texto : (modelos.length ? '' : EXEMPLO);
-    pessoaSel = new Set(m ? m.campos_pessoa || [] : (modelos.length ? [] : EXEMPLO_PESSOA));
+    const pronto = !m && !modelos.length ? PRONTOS.find(x => !modelos.some(y => y.nome === x.nome)) : null;
+    fEditor.nome.value = m ? m.nome : (pronto ? pronto.nome : '');
+    fEditor.texto.value = m ? m.texto : (pronto ? pronto.texto : '');
+    pessoaSel = new Set(m ? m.campos_pessoa || [] : (pronto ? pronto.pessoa : []));
     $('#ct-modelo-excluir').hidden = !m;
-    $('#ct-editor-erro').textContent = ''; $('#ct-salvo').textContent = m ? '' : (modelos.length ? '' : 'Modelo de exemplo: troque o [seu documento] e o [seu endereço] e revise com um advogado antes de usar.');
+    $('#ct-editor-erro').textContent = ''; $('#ct-salvo').textContent = m ? '' : (pronto ? AVISO_PRONTO : '');
+    desenhaProntos(!m);
     mostraCampos(); desenhaModelos();
+  }
+  const AVISO_PRONTO = 'Antes de salvar, troque [seu nome completo], [seu CNPJ] e [seu endereço] pelos seus dados.';
+  // botões "começar de um modelo pronto" (só ao criar um modelo novo)
+  function desenhaProntos(mostra) {
+    let caixa = $('#ct-prontos');
+    if (!caixa) { caixa = el('div', 'ct-prontos'); caixa.id = 'ct-prontos'; fEditor.querySelector('.ct-editor-texto').before(caixa); }
+    caixa.hidden = !mostra || !PRONTOS.length;
+    caixa.replaceChildren(el('span', 'ct-campos-legenda', 'Começar de um modelo pronto:'), ...PRONTOS.map(x => {
+      const b = el('button', 'ad-botao', x.nome); b.type = 'button';
+      b.onclick = () => {
+        if (fEditor.texto.value.trim() && !confirm('Trocar o texto que está no editor por este modelo?')) return;
+        fEditor.nome.value = x.nome; fEditor.texto.value = x.texto; pessoaSel = new Set(x.pessoa);
+        $('#ct-salvo').textContent = AVISO_PRONTO; mostraCampos();
+      };
+      return b;
+    }));
   }
   function mostraCampos() {
     const c = camposDe(fEditor.texto.value);

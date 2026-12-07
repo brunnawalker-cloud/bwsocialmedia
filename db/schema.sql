@@ -62,3 +62,21 @@ CREATE TABLE IF NOT EXISTS plano (
 UPDATE clientes SET status = 'abordado' WHERE status = 'contatado';
 -- de onde veio o contato (site, instagram, indicação...)
 ALTER TABLE clientes ADD COLUMN IF NOT EXISTS origem text;
+
+-- PAINEL DA EQUIPE (/equipe): quem trabalha, conteúdos de cada cliente e aprovação do cliente
+CREATE TABLE IF NOT EXISTS equipe_pessoas (
+  id serial PRIMARY KEY, nome text NOT NULL UNIQUE, ativo boolean NOT NULL DEFAULT true, criado_em timestamptz NOT NULL DEFAULT now()
+);
+-- link fixo que o cliente usa para aprovar os vídeos (/aprovar?c=...)
+ALTER TABLE clientes ADD COLUMN IF NOT EXISTS aprovacao_codigo text;
+CREATE UNIQUE INDEX IF NOT EXISTS clientes_aprovacao_codigo ON clientes (aprovacao_codigo);
+-- etapa: pendente | fazendo | interna (Brunna aprova) | cliente (com o cliente) | aprovado | postado
+-- ajuste: o que pediram para mudar (Brunna ou cliente); some quando volta para aprovação
+CREATE TABLE IF NOT EXISTS conteudos (
+  id serial PRIMARY KEY, cliente_id int NOT NULL REFERENCES clientes(id) ON DELETE CASCADE,
+  data date, hora text, formato text, modelo text, titulo text NOT NULL, intencao text,
+  roteiro text, legenda text, gravacao text, etapa text NOT NULL DEFAULT 'pendente', ordem int NOT NULL DEFAULT 0,
+  responsavel text, video_url text, ajuste text, origem text NOT NULL DEFAULT 'manual', lote text, zernio_id text,
+  historico jsonb NOT NULL DEFAULT '[]', criado_em timestamptz NOT NULL DEFAULT now(), atualizado_em timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS conteudos_cliente_data ON conteudos (cliente_id, data);

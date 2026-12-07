@@ -13,6 +13,9 @@
   --cartao:#1F1015;
   --erro:#FF6B72;
   --magma:linear-gradient(110deg,#5A1B27 0%,#8E3A4A 35%,#CF9996 75%,#F0D3C4 100%);
+  /* superfícies (o painel /admin troca por claras em css/painel-claro.css) */
+  --sup-1:#1F1015; --sup-2:#26141A; --sup-3:#13090C; --sup-4:#1C0E12;
+  --borda:#3A2128; --borda-forte:#4A2C33; --vidro:rgba(22,11,14,.86); --vidro-ilha:rgba(14,7,9,.92);
 
   /* tipos */
   --f-display:"Bodoni Moda","Didot","Bodoni 72",Georgia,serif;

@@ -1,0 +1,172 @@
+// Página do cliente (/aprovar?c=código): um conteúdo por vez, aprova ou pede ajuste. Sem senha.
+// Com ?previa=1 dentro do painel da equipe, mostra os dados que o painel passar e não envia nada.
+(() => {
+  const q = new URLSearchParams(location.search);
+  const codigo = q.get('c') || '';
+  const previa = q.get('previa') === '1' && window.parent !== window;
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const quando = (d, h) => {
+    if (!d) return '';
+    const x = new Date(d + 'T12:00:00');
+    return x.toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit' }) + (h ? ` · ${h}` : '');
+  };
+  const idDrive = u => (String(u || '').match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:[^#]*&)?id=)([\w-]{6,})/) || [])[1];
+  const treme = () => { try { navigator.vibrate && navigator.vibrate(12); } catch {} };
+
+  let itens = [], fila = [], pos = 0, revendo = false;   // revendo: tudo respondido e a pessoa voltou num conteúdo
+  const resp = {};              // id → { acao, nota }
+  const atual = () => itens.find(i => i.id === fila[pos]);
+  const faltam = () => fila.filter(id => !resp[id]);
+
+  function toque(t) { const e = $('#ap-toque'); e.textContent = t; e.classList.add('mostra'); clearTimeout(toque.t); toque.t = setTimeout(() => e.classList.remove('mostra'), 1800); }
+
+  function cartao(i) {
+    const r = resp[i.id], d = idDrive(i.video_url);
+    const midia = d
+      ? `<iframe class="ap-player" src="https://drive.google.com/file/d/${esc(d)}/preview" allow="autoplay; fullscreen" allowfullscreen loading="lazy" title="Vídeo: ${esc(i.titulo)}"></iframe>
+         <a class="ap-abrir" href="${esc(i.video_url)}" target="_blank" rel="noopener noreferrer">Não abriu? Assistir no Drive</a>`
+      : i.video_url ? `<a class="ap-video" href="${esc(i.video_url)}" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>Assistir</a>` : '';
+    const texto = (rot, t, abre) => t ? `<div class="ap-texto${!abre && t.length > 260 ? ' curto' : ''}"><b>${rot}</b><p>${esc(t)}</p>${!abre && t.length > 260 ? '<button type="button" class="ap-mais">ver tudo</button>' : ''}</div>` : '';
+    const status = !r ? '' : r.acao === 'aprovar'
+      ? '<p class="ap-status ok">Aprovado ✓</p>'
+      : `<p class="ap-status aj">Ajuste enviado para a equipe<small>“${esc(r.nota)}”</small></p>`;
+    return `<article class="ap-item entra" data-id="${i.id}">
+      <div class="ap-topo">${i.formato ? `<span class="ap-selo">${esc(i.formato)}</span>` : ''}<span>${esc(quando(i.data, i.hora))}</span></div>
+      <h2>${esc(i.titulo)}</h2>
+      ${midia}
+      ${texto('Legenda', i.legenda)}
+      ${!i.video_url ? texto('Roteiro', i.roteiro, true) : ''}
+      ${status}
+    </article>`;
+  }
+
+  function desenha() {
+    const total = fila.length, feitos = total - faltam().length;
+    $('#ap-barra').hidden = !total;
+    $('#ap-barra i').style.width = total ? (feitos / total * 100) + '%' : '0';
+    const f = faltam().length;
+    $('#ap-sub').textContent = !total ? 'Tudo em dia por aqui. Quando tiver conteúdo novo, ele aparece neste link.'
+      : f ? `${f} conteúdo${f === 1 ? '' : 's'} esperando você · toque em Aprovar ou Ajustar` : 'Tudo respondido. Obrigada!';
+
+    $('#ap-pontos').innerHTML = total > 1 ? fila.map((id, n) => {
+      const r = resp[id];
+      return `<button type="button" data-ir="${n}" class="${r ? (r.acao === 'aprovar' ? 'ok' : 'aj') : ''}" aria-current="${n === pos && (f || revendo) ? 'true' : 'false'}" aria-label="Conteúdo ${n + 1}${r ? (r.acao === 'aprovar' ? ', aprovado' : ', ajuste pedido') : ''}">${r ? (r.acao === 'aprovar' ? '✓' : '✎') : n + 1}</button>`;
+    }).join('') : '';
+
+    const fim = total && !f && !revendo;
+    if (!total) $('#ap-palco').innerHTML = '';
+    else if (fim) {
+      const ok = fila.filter(id => resp[id].acao === 'aprovar').length, aj = total - ok;
+      $('#ap-palco').innerHTML = `<div class="ap-fim"><span class="ap-check"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+        <h2>Prontinho!</h2>
+        <p>${ok ? `Você aprovou ${ok} conteúdo${ok === 1 ? '' : 's'}` : ''}${ok && aj ? ' e ' : ''}${aj ? `${ok ? 'pediu' : 'Você pediu'} ajuste em ${aj}` : ''}. A equipe já recebeu.</p></div>`;
+    } else $('#ap-palco').innerHTML = cartao(atual()) + (!f ? '<button type="button" class="ap-tudo" data-resumo>Voltar ao resumo</button>' : '');
+
+    const pend = !fim && total && !resp[fila[pos]];
+    $('#ap-acoes').hidden = !pend;
+    const tudo = $('#ap-tudo');
+    tudo.hidden = f < 2; tudo.classList.remove('confirma'); tudo.textContent = `Aprovar todos os ${f} de uma vez`;
+
+    const antigos = itens.filter(i => !fila.includes(i.id));
+    const det = $('#ap-feitos');
+    det.hidden = !antigos.length;
+    det.querySelector('summary').textContent = `Aprovados recentemente (${antigos.length})`;
+    det.querySelector('ul').innerHTML = antigos.map(i => `<li>${esc(i.titulo)}<span>${i.etapa === 'postado' ? 'postado' : 'aprovado'} ✓</span></li>`).join('');
+  }
+
+  function vai(n) { revendo = !faltam().length; pos = Math.max(0, Math.min(fila.length - 1, n)); desenha(); scrollTo({ top: 0, behavior: 'smooth' }); }
+  function proximo() {
+    const f = faltam(); if (!f.length) { revendo = false; return desenha(); }
+    const depois = fila.slice(pos + 1).find(id => !resp[id]) ?? f[0];
+    vai(fila.indexOf(depois));
+  }
+
+  async function envia(id, acao, nota) {
+    if (previa) return;
+    const r = await fetch('/api/aprovar?c=' + encodeURIComponent(codigo), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, acao, nota }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok && r.status !== 409) throw new Error(j.erro || 'Não deu agora. Tenta de novo.');
+  }
+  async function responde(acao, nota = '') {
+    const i = atual(); if (!i || resp[i.id]) return;
+    $$('#ap-acoes button, #ap-form button').forEach(b => { b.disabled = true; });
+    try {
+      await envia(i.id, acao, nota);
+      resp[i.id] = { acao, nota }; treme();
+      const art = $('.ap-item'); if (art) { art.classList.remove('entra'); art.classList.add(acao === 'aprovar' ? 'vai-ok' : 'vai-aj'); }
+      toque(acao === 'aprovar' ? 'Aprovado ✓' : 'Ajuste enviado');
+      fechaFolha();
+      setTimeout(proximo, art ? 380 : 0);
+      return true;
+    } catch (e) { toque(e.message); $('#ap-erro').textContent = e.message; }
+    finally { $$('#ap-acoes button, #ap-form button').forEach(b => { b.disabled = false; }); }
+  }
+
+  // ajuste: folha que sobe de baixo
+  const chips = () => $$('#ap-chips button');
+  function abreFolha() { $('#ap-folha').hidden = false; $('#ap-erro').textContent = ''; }
+  function fechaFolha() { $('#ap-folha').hidden = true; $('#ap-nota').value = ''; chips().forEach(b => b.setAttribute('aria-pressed', 'false')); }
+  $('#ap-chips').addEventListener('click', ev => { const b = ev.target.closest('button'); if (b) b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true')); });
+  $('#ap-volta').addEventListener('click', fechaFolha);
+  $('#ap-folha').addEventListener('click', ev => { if (ev.target.id === 'ap-folha') fechaFolha(); });
+  addEventListener('keydown', ev => { if (ev.key === 'Escape' && !$('#ap-folha').hidden) fechaFolha(); });
+  $('#ap-form').addEventListener('submit', ev => {
+    ev.preventDefault();
+    const marcados = chips().filter(b => b.getAttribute('aria-pressed') === 'true').map(b => b.textContent);
+    const texto = $('#ap-nota').value.trim();
+    const nota = [marcados.length ? 'Mudar: ' + marcados.join(', ') : '', texto].filter(Boolean).join(' — ');
+    if (nota.length < 3) { $('#ap-erro').textContent = 'Marque o que mudar ou escreva com suas palavras.'; return; }
+    responde('ajuste', nota);
+  });
+
+  $('#ap-acoes').addEventListener('click', ev => {
+    const b = ev.target.closest('[data-acao]'); if (!b) return;
+    if (b.dataset.acao === 'ajuste') abreFolha(); else responde('aprovar');
+  });
+  $('#ap-pontos').addEventListener('click', ev => { const b = ev.target.closest('[data-ir]'); if (b) vai(+b.dataset.ir); });
+  $('#ap-palco').addEventListener('click', ev => {
+    if (ev.target.closest('[data-resumo]')) { revendo = false; return desenha(); }
+    const m = ev.target.closest('.ap-mais'); if (!m) return;
+    m.parentElement.classList.remove('curto'); m.remove();
+  });
+  $('#ap-tudo').addEventListener('click', async ev => {
+    const b = ev.currentTarget;
+    if (!b.classList.contains('confirma')) { b.classList.add('confirma'); b.textContent = `Toque de novo para aprovar os ${faltam().length}`; setTimeout(() => desenha(), 4000); return; }
+    b.disabled = true;
+    try { for (const id of faltam()) { await envia(id, 'aprovar', ''); resp[id] = { acao: 'aprovar', nota: '' }; } treme(); desenha(); }
+    catch (e) { toque(e.message); desenha(); }
+    finally { b.disabled = false; }
+  });
+
+  // arrastar o cartão para o lado troca de conteúdo
+  let x0 = null;
+  $('#ap-palco').addEventListener('touchstart', ev => { x0 = ev.touches[0].clientX; }, { passive: true });
+  $('#ap-palco').addEventListener('touchend', ev => {
+    if (x0 === null) return; const dx = ev.changedTouches[0].clientX - x0; x0 = null;
+    if (Math.abs(dx) > 70 && faltam().length) vai(pos + (dx < 0 ? 1 : -1));
+  }, { passive: true });
+
+  function comeca(j) {
+    $('#ap-titulo').textContent = `Oi, ${j.cliente}!`;
+    itens = j.itens || [];
+    fila = itens.filter(i => i.etapa === 'cliente').map(i => i.id);
+    pos = 0; desenha();
+  }
+
+  (async () => {
+    if (previa) {
+      $('#ap-previa').hidden = false;
+      try { comeca(window.parent.bwPreviaAprovar()); } catch { $('#ap-sub').textContent = 'Não deu para montar a prévia.'; }
+      return;
+    }
+    try {
+      const r = await fetch('/api/aprovar?c=' + encodeURIComponent(codigo), { cache: 'no-store' });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.erro || 'Link inválido.');
+      comeca(j);
+    } catch (e) {
+      $('#ap-titulo').textContent = 'Link não encontrado';
+      $('#ap-sub').textContent = e.message + ' Peça um link novo para a Brunna.';
+    }
+  })();
+})();
