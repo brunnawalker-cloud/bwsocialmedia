@@ -66,6 +66,29 @@
         <div class="eq-quadro" id="quadro"></div>
       </section>
 
+      <!-- PENDÊNCIAS -->
+      <section class="ad-bloco" data-aba="pendencias" aria-labelledby="b-pend" hidden>
+        <div class="ad-bloco-cab"><h2 id="b-pend">Pendências da semana</h2><p class="meta" id="pend-semana"></p></div>
+        <div class="eq-pend-acoes">
+          <button type="button" class="btn btn-laranja btn-sem-seta" id="pend-nova">+ Pendência</button>
+          <button type="button" class="ad-botao" id="pend-msgs" aria-expanded="false">Atualizar com mensagem, print ou áudio</button>
+          <button type="button" class="ad-botao" id="pend-copia">Copiar para o WhatsApp</button>
+          <button type="button" class="ad-botao" id="pend-baixa">Baixar a lista</button>
+        </div>
+        <div data-org-slot="pendencias"></div>
+        <div class="eq-pend-grade">
+          <article class="ad-card">
+            <p class="ad-rotulo">Tarefas</p>
+            <div id="pend-tarefas"></div>
+          </article>
+          <article class="ad-card">
+            <p class="ad-rotulo">Conteúdos da semana</p>
+            <p class="ad-nota">Cada tique passa o conteúdo para o próximo passo.</p>
+            <div id="pend-conteudos"></div>
+          </article>
+        </div>
+      </section>
+
       <!-- CALENDÁRIO -->
       <section class="ad-bloco" data-aba="calendario" aria-labelledby="b-cal" hidden>
         <div class="ad-bloco-cab"><h2 id="b-cal">Calendário</h2><p class="meta">Postagens e roteiros de cada cliente</p></div>
@@ -117,6 +140,36 @@
             </div>
           </div>
         </article>
+
+      <!-- ORGANIZADOR: mandar tudo junto -->
+      <div data-org-slot="cronogramas" data-org-casa>
+        <article class="ad-card eq-org" id="org">
+          <p class="ad-rotulo" id="org-titulo">Mandar tudo junto: texto, print e áudio</p>
+          <p class="ad-nota" id="org-nota">Cole mensagens, mande prints ou fale. Eu separo o que é conteúdo (vai para o quadro e o calendário do cliente certo) e o que é pendência (vai para o checklist). Você confere antes de salvar.</p>
+          <label class="campo"><span>Mensagens, lista ou anotações</span><textarea id="org-texto" rows="7" maxlength="30000" placeholder="Café Aroma: reels de bastidores 12/01 18h&#10;Clínica Sorriso - carrossel antes e depois seg 13/01&#10;mandar orçamento pra Clínica até sexta&#10;✅ cobrar fotos da equipe"></textarea></label>
+          <div class="eq-org-botoes">
+            <label class="ad-botao eq-org-arq">Mandar print<input type="file" id="org-img" accept="image/*" multiple></label>
+            <button type="button" class="ad-botao" id="org-fala" aria-pressed="false">Gravar áudio</button>
+            <span class="eq-org-dica" id="org-dica">Áudio do WhatsApp: segure o áudio, toque em "Transcrever" e cole o texto aqui.</span>
+          </div>
+          <p class="ad-nota" id="org-status" role="status"></p>
+          <p class="eq-erro-caixa" id="org-falha" role="alert" hidden></p>
+          <div class="eq-org-botoes eq-org-fim">
+            <button type="button" class="link" id="org-limpa">Limpar</button>
+            <button type="button" class="btn btn-laranja btn-sem-seta" id="org-ler">Organizar</button>
+          </div>
+          <div id="org-previa" hidden>
+            <p class="ad-nota">Confira: mude o tipo, o quadro, a data ou o texto. Tire o tique do que não quer salvar.</p>
+            <div class="eq-previa eq-previa-edita"><table><thead><tr><th><input type="checkbox" id="org-todos" checked aria-label="Marcar todos"></th><th>Tipo</th><th>Quadro</th><th>Data</th><th>Hora</th><th>Formato</th><th>Texto</th></tr></thead><tbody id="org-linhas"></tbody></table></div>
+            <button type="button" class="link" id="org-linha" style="margin-top:.6rem">+ Acrescentar linha</button>
+            <p class="ad-nota" id="org-resumo"></p>
+            <p class="ad-erro" id="org-erro" role="alert"></p>
+            <div class="eq-org-botoes eq-org-fim">
+              <button type="button" class="btn btn-laranja btn-sem-seta" id="org-salva">Salvar tudo</button>
+            </div>
+          </div>
+        </article>
+      </div>
       </section>
 
       <!-- CLIENTES -->
@@ -151,6 +204,9 @@
   <nav class="ad-ilha" aria-label="Partes do painel da equipe">
     <a href="#quadro" data-aba="quadro" aria-current="page">
       <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="10" y="4" width="5" height="11" rx="1.5"/><rect x="17" y="4" width="4" height="7" rx="1.5"/></svg><span>Quadro</span>
+    </a>
+    <a href="#pendencias" data-aba="pendencias">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4" width="17" height="17" rx="3"/><path d="m8 12 2.5 2.5L16 9"/></svg><span>Pendências</span><b class="ad-ilha-num" id="ilha-pend" hidden>0</b>
     </a>
     <a href="#calendario" data-aba="calendario">
       <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>Calendário</span>
@@ -244,6 +300,23 @@
       <p class="ad-erro" id="a-erro" role="alert"></p>
     </div>
     <div class="eq-ficha-pe"><span style="flex:1"></span><button type="submit" class="btn btn-laranja btn-sem-seta">Mandar para Ajuste</button></div>
+  </form>
+</dialog>
+
+<!-- pendência: nova ou editar -->
+<dialog class="eq-ficha" id="pend-dlg" aria-labelledby="pd-tit" style="width:min(520px,calc(100% - 24px))">
+  <form id="pend-form" novalidate>
+    <div class="eq-ficha-cab"><h3 id="pd-tit" style="flex:1;font-size:1.7rem">Nova pendência</h3><button type="button" class="eq-fechar" data-fecha aria-label="Fechar">×</button></div>
+    <div class="eq-ficha-corpo">
+      <div class="eq-campos" style="grid-template-columns:1fr 1fr">
+        <label class="campo todo"><span>O que precisa ser feito</span><textarea name="texto" maxlength="500" rows="3" required style="min-height:90px;padding:.8rem;border-radius:10px;border:1px solid var(--borda-forte);background:#fff;font-size:1rem"></textarea></label>
+        <label class="campo todo"><span>De quem</span><select name="cliente_id" id="pd-cliente"></select></label>
+        <label class="campo"><span>Prazo</span><input type="date" name="prazo"></label>
+        <label class="campo"><span>Quem faz</span><select name="responsavel" id="pd-resp"></select></label>
+      </div>
+      <p class="ad-erro" id="pd-erro" role="alert"></p>
+    </div>
+    <div class="eq-ficha-pe"><button type="button" class="eq-excluir" id="pd-excluir" hidden>Excluir</button><span style="flex:1"></span><button type="submit" class="btn btn-laranja btn-sem-seta">Salvar</button></div>
   </form>
 </dialog>
 
