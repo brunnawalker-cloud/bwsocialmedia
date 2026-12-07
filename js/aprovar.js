@@ -20,6 +20,32 @@
 
   function toque(t) { const e = $('#ap-toque'); e.textContent = t; e.classList.add('mostra'); clearTimeout(toque.t); toque.t = setTimeout(() => e.classList.remove('mostra'), 1800); }
 
+  const doisN = n => String(n).padStart(2, '0');
+  const quandoCurto = (d, h) => {
+    if (!d) return 'Data a confirmar';
+    const x = new Date(d + 'T12:00:00'), dia = x.toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', '');
+    const hora = h ? ' · ' + String(h).replace(/^0?(\d{1,2}):00$/, '$1h') : '';
+    return dia.charAt(0).toUpperCase() + dia.slice(1) + ' ' + x.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) + hora;
+  };
+  const mesTag = d => { if (!d) return ''; const t = new Date(d + 'T12:00:00').toLocaleDateString('pt-BR', { month: 'short', year: 'numeric' }).replace('.', '').replace(' de ', ' '); return t.charAt(0).toUpperCase() + t.slice(1); };
+  const fmt = t => esc(t).replace(/\[([^\]\n]{1,240})\]/g, '<b>[$1]</b>');
+  // o roteiro às vezes vem num bloco só, com "Legenda:" e "Gravação:" dentro: separa para ficar igual ao cronograma
+  function partesRoteiro(i) {
+    let r = String(i.roteiro || '').replace(/\r/g, '').trim(), legenda = String(i.legenda || '').trim(), grav = String(i.gravacao || '').trim();
+    const marcas = [...r.matchAll(/(^|\s)(Legenda|Grava[çc][ãa]o):\s*/g)];
+    if (marcas.length) {
+      marcas.forEach((m, k) => {
+        const t = r.slice(m.index + m[0].length, k + 1 < marcas.length ? marcas[k + 1].index : r.length).trim();
+        if (/^Legenda$/.test(m[2])) { if (!legenda) legenda = t; } else if (!grav) grav = t; else if (!grav.includes(t)) grav += ' ' + t;
+      });
+      r = r.slice(0, marcas[0].index).trim();
+    }
+    // cada item numerado (1 · …) e o CTA numa linha
+    r = r.replace(/[ \t]+(\d{1,2}\s*·\s)/g, '\n$1').replace(/[ \t]+(CTA\s*:)/g, '\n$1');
+    const linhas = r.split(/\n+/).map(x => x.trim()).filter(Boolean);
+    return { linhas, legenda, grav };
+  }
+
   function cartao(i) {
     const r = resp[i.id], d = idDrive(i.video_url);
     const midia = d
@@ -27,17 +53,23 @@
          <a class="ap-abrir" href="${esc(i.video_url)}" target="_blank" rel="noopener noreferrer">Não abriu? Assistir no Drive</a>`
       : i.video_url ? `<a class="ap-video" href="${esc(i.video_url)}" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>Assistir</a>` : '';
     const artes = (i.links || []).filter(l => l.url !== i.video_url).map(l => `<a class="ap-abrir ap-link" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.nome || (l.tipo === 'arte' ? 'Ver a arte' : 'Abrir no Drive'))} ↗</a>`).join('');
-    const texto = (rot, t, abre) => t ? `<div class="ap-texto${!abre && t.length > 260 ? ' curto' : ''}"><b>${rot}</b><p>${esc(t)}</p>${!abre && t.length > 260 ? '<button type="button" class="ap-mais">ver tudo</button>' : ''}</div>` : '';
+    const { linhas, legenda, grav } = partesRoteiro(i);
+    const n = fila.indexOf(i.id), tag = `${i.fase === 'roteiro' ? 'Roteiro' : 'Post'} ${doisN(n >= 0 ? n + 1 : 1)}`;
+    const meta = [['Formato', i.formato], ['Modelo', i.modelo], ['Intenção', i.intencao]].filter(x => x[1]).map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('');
+    const roteiro = !i.video_url && linhas.length ? `<div class="ap-rot"><p class="ap-rotulo">Roteiro</p>${linhas.map((l, k) =>
+      `<p class="${k === 0 && /^["“'‘]|^Gancho\s*:/i.test(l) ? 'gancho' : ''}">${fmt(l)}</p>`).join('')}</div>` : '';
+    const leg = legenda || grav ? `<p class="ap-leg">${legenda ? `<b>Legenda:</b> <mark>${fmt(legenda)}</mark>` : ''}${grav ? ` <i>Gravação: ${fmt(grav)}</i>` : ''}</p>` : '';
     const status = !r ? '' : r.acao === 'aprovar'
       ? `<p class="ap-status ok">${i.fase === 'roteiro' ? 'Roteiro aprovado ✓' : 'Aprovado ✓'}</p>`
       : `<p class="ap-status aj">Ajuste enviado para a equipe<small>“${esc(r.nota)}”</small></p>`;
-    return `<article class="ap-item entra" data-id="${i.id}">
-      <div class="ap-topo">${i.fase === 'roteiro' ? '<span class="ap-selo ap-rot">Roteiro</span>' : ''}${i.formato ? `<span class="ap-selo">${esc(i.formato)}</span>` : ''}<span>${esc(quando(i.data, i.hora))}</span></div>
+    return `<article class="ap-item ap-ficha entra" data-id="${i.id}">
+      <div class="ap-tags"><span>${tag}</span>${i.data ? `<span>${esc(mesTag(i.data))}</span>` : ''}</div>
       <h2>${esc(i.titulo)}</h2>
+      <p class="ap-quando">${esc(quandoCurto(i.data, i.hora))}</p>
+      ${meta ? `<dl class="ap-meta">${meta}</dl>` : ''}
       ${midia}
       ${artes ? `<div class="ap-links">${artes}</div>` : ''}
-      ${texto('Legenda', i.legenda)}
-      ${!i.video_url ? texto('Roteiro', i.roteiro, true) : ''}
+      ${roteiro}${leg}
       ${status}
     </article>`;
   }

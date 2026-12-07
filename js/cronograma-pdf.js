@@ -11,6 +11,8 @@
   function referencia(texto) {
     const m = texto.match(new RegExp(`(${MESES.join('|')}),?\\s+(20\\d{2})`, 'i'));
     if (m) return { ano: +m[2], mes: MESES.indexOf(m[1].toLowerCase()) + 1 };
+    const c = texto.match(/\b(jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)[a-zç]*\.?[ \t]*[–—-][ \t]*[a-zç]+\.?,?[ \t]+(20\d{2})/i);
+    if (c) return { ano: +c[2], mes: ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'].indexOf(c[1].toLowerCase()) + 1 };
     const d = texto.match(/\b\d{1,2}\/(\d{1,2})\/(20\d{2})\b/);
     if (d) return { ano: +d[2], mes: +d[1] };
     const h = new Date(); return { ano: h.getFullYear(), mes: h.getMonth() + 1 };
@@ -28,19 +30,35 @@
 
   // seções de um roteiro: tudo entre um rótulo em caixa alta e o próximo
   const ROTULOS = { FORMATO: 'formato', MODELO: 'modelo', 'INTENÇÃO': 'intencao', INTENCAO: 'intencao', ROTEIRO: 'roteiro', TEXTO: 'roteiro', LEGENDA: 'legenda', 'GRAVAÇÃO': 'gravacao', GRAVACAO: 'gravacao', DESIGN: 'gravacao', ARTE: 'gravacao' };
+  const EM_LINHA = { legenda: 'legenda', 'gravação': 'gravacao', gravacao: 'gravacao' };
+  // junta as linhas que o PDF quebrou no meio da frase, mas mantém itens (1 ·), "CTA:", "Abertura:" etc. em linhas próprias
+  const novaLinha = (ant, l) => /^\d{1,2}\s*[·.)-]\s/.test(l) || /^[A-ZÀ-Ý][\wÀ-ÿ]*(?: [\wÀ-ÿ]+){0,2}\s*:\s/.test(l) || /^[A-ZÀ-Ý][\wÀ-ÿ ()]{0,40} · /.test(l)
+    || (/[.!?:”")\]]$/.test(ant) && /^[A-ZÀ-Ý“"\[(]/.test(l));
+  function juntaLinhas(a) {
+    let t = '';
+    for (const l of a || []) t += !t ? l : (novaLinha(t.slice(t.lastIndexOf('\n') + 1), l) ? '\n' : ' ') + l;
+    return t.replace(/[ \t]+/g, ' ').trim() || null;
+  }
   function secoes(linhas) {
     const r = {}; let atual = null;
+    const poe = (sec, t) => { r[sec] = r[sec] || []; if (t) r[sec].push(t); };
     for (const l of linhas) {
-      if (ROTULOS[l]) { atual = ROTULOS[l]; r[atual] = r[atual] || []; continue; }
+      if (ROTULOS[l]) { atual = ROTULOS[l]; poe(atual); continue; }
       // carrossel: os slides (CAPA, SLIDE 2..., CTA) entram no roteiro
       const slides = l.match(/^CAPA(?:\s+SLIDE \d+)*(?:\s+CTA)?\b\s*(.*)$/);
-      if (slides) { atual = 'roteiro'; r.roteiro = r.roteiro || []; if (slides[1]) r.roteiro.push(slides[1]); continue; }
-      if (/^(SLIDE \d+|CTA)$/.test(l)) { atual = 'roteiro'; r.roteiro = r.roteiro || []; continue; }
-      if (rodape(l)) { atual = null; continue; }
-      if (atual) r[atual].push(l);
+      if (slides) { atual = 'roteiro'; poe('roteiro', slides[1]); continue; }
+      if (/^(SLIDE \d+|CTA)$/.test(l)) { atual = 'roteiro'; poe('roteiro'); continue; }
+      if (rodape(l)) continue;
+      // "Legenda: ..." e "Gravação: ..." no meio do texto mudam de seção
+      const pedacos = l.split(/(?:^|\s)(?=(?:Legenda|Grava[çc][ãa]o)\s*:)/);
+      for (const pd of pedacos) {
+        const m = pd.match(/^(Legenda|Grava[çc][ãa]o)\s*:\s*(.*)$/);
+        if (m) { atual = EM_LINHA[m[1].toLowerCase()]; poe(atual, m[2].trim()); }
+        else if (atual && pd.trim()) poe(atual, pd.trim());
+      }
     }
-    const junta = a => (a || []).join(' ').replace(/[ \t]+/g, ' ').replace(/ ?\n ?/g, '\n').trim() || null;
-    return { formato: junta(r.formato), modelo: junta(r.modelo), intencao: junta(r.intencao), roteiro: junta(r.roteiro), legenda: junta(r.legenda), gravacao: junta(r.gravacao) };
+    const junta = a => (a || []).join(' ').replace(/[ \t]+/g, ' ').trim() || null;
+    return { formato: junta(r.formato), modelo: junta(r.modelo), intencao: junta(r.intencao), roteiro: juntaLinhas(r.roteiro), legenda: junta(r.legenda), gravacao: junta(r.gravacao) };
   }
 
   window.bwLeCronograma = textoBruto => {
@@ -52,31 +70,47 @@
     const poe = i => { const k = chave(i), j = itens.get(k); itens.set(k, j ? { ...j, ...Object.fromEntries(Object.entries(i).filter(([, v]) => v)) } : i); };
 
     // 1) "Detalhamento": "04/12 — 5 erros com investidor" + "Reels · List reveal · 18h"
+    const RE_DET = /^(\d{1,2})\/(\d{1,2})\s+[—–-]\s+(.+)$/;
     for (let k = 0; k < linhas.length; k++) {
-      const m = linhas[k].match(/^(\d{1,2})\/(\d{1,2})\s+[—–-]\s+(.+)$/);
+      const m = linhas[k].match(RE_DET);
       if (!m) continue;
-      const prox = linhas[k + 1] || '';
-      const p = prox.match(/^([^·]+?)\s*·\s*([^·]+?)(?:\s*·\s*(\d{1,2})h(\d{2})?)?$/);
-      poe({ data: dataDe(+m[1], +m[2], ref), titulo: m[3], formato: p ? p[1] : null, modelo: p ? p[2] : null, hora: p ? hora(p[3], p[4]) : null });
+      // a linha "Formato · Modelo · 18h" vem logo depois (o título pode ter quebrado em mais uma linha)
+      let titulo = m[3], partes = null;
+      for (let j = k + 1; j <= k + 3 && j < linhas.length && !RE_DET.test(linhas[j]); j++) {
+        const ps = linhas[j].split(/\s+·\s+/);
+        if (ps.length >= 2 && ps.length <= 4 && ps.every(x => x.length < 40)) { partes = ps; break; }
+        titulo += ' ' + linhas[j];
+      }
+      const hs = partes && partes.find(x => /^\d{1,2}h(\d{2})?$/.test(x)), outras = partes ? partes.filter(x => x !== hs) : [];
+      const hm = hs && hs.match(/^(\d{1,2})h(\d{2})?$/);
+      poe({ data: dataDe(+m[1], +m[2], ref), titulo, formato: outras[0] || null, modelo: outras[1] || null, hora: hm ? hora(hm[1], hm[2]) : null });
     }
 
-    // 2) Roteiros: "Roteiro 01 ..." / título / "Quarta, 02/12 · 18h" / FORMATO ... GRAVAÇÃO
-    const blocos = [];
-    linhas.forEach((l, k) => { if (CABECA.test(l)) blocos.push(k); });
-    blocos.forEach((ini, n) => {
-      const fim = blocos[n + 1] ?? linhas.length;
-      const bloco = linhas.slice(ini + 1, fim);
-      const iData = bloco.findIndex(l => /\b(\d{1,2})\/(\d{1,2})\b.*·\s*\d{1,2}h/.test(l) || /^\w+-?\w*,\s*\d{1,2}\/\d{1,2}/.test(l));
-      if (iData < 0) return;
-      const d = bloco[iData].match(/(\d{1,2})\/(\d{1,2})/), h = bloco[iData].match(/·\s*(\d{1,2})h(\d{2})?/);
-      const titulo = bloco.slice(0, iData).join(' ').trim();
+    // 2) Roteiros: título / "Seg 28/12 · 18h" / FORMATO ... GRAVAÇÃO. O "Roteiro 01" pode vir no topo ou no rodapé da página.
+    const ehData = k => (/\b\d{1,2}\/\d{1,2}\b.*·\s*\d{1,2}h/.test(linhas[k]) || /^\w+-?\w*,\s*\d{1,2}\/\d{1,2}/.test(linhas[k]))
+      && linhas.slice(k + 1, k + 4).some(l => ROTULOS[l]);
+    const ancoras = [];
+    linhas.forEach((l, k) => { if (ehData(k)) ancoras.push(k); });
+    const para = l => rodape(l) || ROTULOS[l] || /^(\d{1,2})\/(\d{1,2})\s+[—–-]\s/.test(l);
+    const inicios = ancoras.map((k, n) => {
+      let i = k; const lim = n ? ancoras[n - 1] + 1 : 0;
+      while (i > lim && k - i < 3 && !para(linhas[i - 1])) i--;
+      return i;
+    });
+    ancoras.forEach((k, n) => {
+      let fimB = n + 1 < ancoras.length ? inicios[n + 1] : linhas.length;
+      const corpo = linhas.slice(k + 1, fimB);
+      const c = corpo.findIndex(l => CABECA.test(l)); // "Roteiro 01 ..." fecha a página
+      const s = secoes(c >= 0 ? corpo.slice(0, c) : corpo);
+      const d = linhas[k].match(/(\d{1,2})\/(\d{1,2})/), h = linhas[k].match(/·\s*(\d{1,2})h(\d{2})?/);
+      const titulo = linhas.slice(inicios[n], k).join(' ').trim();
       const data = dataDe(+d[1], +d[2], ref);
-      const s = secoes(bloco.slice(iData + 1));
+      const cab = linhas[inicios[n] - 1] || '';
       // estático: não tem roteiro, o título longo do bloco é o texto da arte
-      if (!s.roteiro && titulo && /^(Estático|Estatico|Post)\b/.test(linhas[ini])) s.roteiro = titulo;
-      // o roteiro completa o item do detalhamento do mesmo dia (o título do roteiro costuma ser mais longo)
+      if (!s.roteiro && titulo && /^(Estático|Estatico|Post)\b/.test(cab)) s.roteiro = titulo;
+      // o roteiro completa o item do detalhamento do mesmo dia; o título do roteiro é o completo
       const doDia = [...itens.values()].filter(i => i.data === data);
-      if (doDia.length === 1) { const i = doDia[0]; itens.delete(chave(i)); poe({ ...i, ...Object.fromEntries(Object.entries(s).filter(([, v]) => v)), hora: i.hora || hora(h?.[1], h?.[2]) }); }
+      if (doDia.length === 1) { const i = doDia[0]; itens.delete(chave(i)); poe({ ...i, ...Object.fromEntries(Object.entries(s).filter(([, v]) => v)), titulo: titulo || i.titulo, hora: i.hora || hora(h?.[1], h?.[2]) }); }
       else poe({ data, titulo: titulo || 'Roteiro sem título', hora: hora(h?.[1], h?.[2]), ...s });
     });
 

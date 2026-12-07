@@ -389,7 +389,7 @@
 
   // ——— prévia da página que o cliente recebe ———
   let previaCli = 0;
-  const camposCliente = c => ({ id: c.id, data: c.data, hora: c.hora, formato: c.formato, titulo: c.titulo, legenda: c.legenda, roteiro: c.roteiro, video_url: c.video_url, links: (c.links || []).filter(l => ['arte', 'drive'].includes(l.tipo)) });
+  const camposCliente = c => ({ id: c.id, data: c.data, hora: c.hora, formato: c.formato, modelo: c.modelo, intencao: c.intencao, titulo: c.titulo, legenda: c.legenda, roteiro: c.roteiro, gravacao: c.gravacao, video_url: c.video_url, links: (c.links || []).filter(l => ['arte', 'drive'].includes(l.tipo)) });
   const comOCliente = c => c.etapa === 'aprovacao' && c.com_cliente;
   function dadosPrevia() {
     const k = cliente(previaCli), meus = D.conteudos.filter(c => c.cliente_id === previaCli);
