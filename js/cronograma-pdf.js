@@ -135,7 +135,7 @@
       if (/^\s*[-–—:|·]/.test(depois) || !depois.trim() || /^[\s\-–—:|·,]*$/.test(t.slice(0, f.index)) && /^\s*$/.test(depois.replace(/[-–—:|·]/g, ''))) t = t.slice(0, f.index) + ' ' + depois;
       break;
     }
-    t = t.replace(new RegExp(`^\\s*(?:${SEMANA})[\\s,.:-]*`, 'i'), ' ')
+    t = t.replace(new RegExp(`^\\s*(?:${SEMANA})[\\s,.:-]*`, 'i'), ' ').replace(new RegExp(`[\\s,:-]+(?:${SEMANA})\\s*$`, 'i'), ' ')
       .replace(/^\s*\d{1,2}[.)]\s+/, ' ')
       .replace(/^[\s\-–—:|·•,*▪●>]+|[\s\-–—:|·•,*▪●]+$/g, '').replace(/\s{2,}/g, ' ').trim();
     return { hora, formato, titulo: t };
@@ -167,6 +167,12 @@
     return itens;
   };
   // tenta o formato da BW primeiro; se não achar nada, lê como lista livre
+  // uma linha solta (organizador de mensagens): data, hora, formato e o resto do texto
+  window.bwDataNaLinha = (linha, textoTodo) => {
+    const d = achaData(linha, referencia(String(textoTodo || linha)));
+    const resto = (d ? d.resto : linha).replace(/\s{2,}/g, ' ').trim();
+    return { data: d ? d.data : null, resto, ...detalhes(resto) };
+  };
   window.bwLeQualquer = texto => { const a = window.bwLeCronograma(texto); return a.length ? a : window.bwLeTextoLivre(texto); };
 
   // ——— print (imagem): lê o texto com o Tesseract (carregado só quando precisa) ———

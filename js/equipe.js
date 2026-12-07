@@ -1,5 +1,5 @@
-// Painel da equipe (/equipe): quadro geral, um por cliente e o da Brunna; abas de filtro; calendário;
-// cronogramas (PDF, print ou digitado); links de aprovação; chamados de suporte (só a Brunna).
+// Painel da equipe (/equipe): quadro geral, um por cliente e o da Brunna; abas de filtro; pendências da semana (checklist);
+// calendário; cronogramas (PDF, print ou digitado) e organizador de mensagens (texto, print e áudio); links de aprovação; chamados de suporte (só a Brunna).
 (() => {
   const CHAVE = 'bw-equipe', NOME = 'bw-eq-nome';
   const CORES = ['#A65A63', '#5B6FB5', '#2E7D4F', '#D99A3D', '#7A4FA0', '#2F8A94', '#C0603A', '#8C6A3F', '#B4487A', '#4F7A3A'];
@@ -8,7 +8,7 @@
   const BRUNNA = 'b';      // filtro do quadro da Brunna (conteúdos sem cliente)
   const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
   const TIPOS_LINK = { drive: 'Drive', arte: 'Arte', referencia: 'Referência', outro: 'Link' };
-  const VISTAS = { todos: 'Quadro', semana: 'Pendências da semana', ajustes: 'Ajustes', aprovados: 'Aprovados', programado: 'Programado' };
+  const VISTAS = { todos: 'Quadro', ajustes: 'Ajustes', aprovados: 'Aprovados', programado: 'Programado' }; // as pendências da semana têm aba própria
 
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const ler = (k, area = sessionStorage) => { try { return area.getItem(k) || ''; } catch { return ''; } };
@@ -20,7 +20,7 @@
   const semana = () => { const h = new Date(); h.setHours(12); const ini = new Date(h); ini.setDate(h.getDate() - (h.getDay() + 6) % 7); const fim = new Date(ini); fim.setDate(ini.getDate() + 6); return { ini: iso(ini), fim: iso(fim) }; };
 
   let senha = ler(CHAVE) || ler('bw-painel');
-  let D = null;            // { papel, etapas, pessoas, clientes, conteudos, chamados_abertos }
+  let D = null;            // { papel, etapas, pessoas, clientes, conteudos, pendencias, chamados_abertos }
   let eu = '';
   let filtro = '';         // '' = geral, 'b' = Brunna, ou o id do cliente
   let vista = 'todos';
@@ -56,7 +56,7 @@
   }
 
   // o botão "Preciso de ajuda" (js/ajuda.js) usa isto para saber quem e onde
-  window.bwAjuda = { senha: () => senha, quem: () => (dona() ? 'Brunna' : eu || 'Equipe (sem nome)'), tela: () => `Equipe · ${({ quadro: 'Quadro', calendario: 'Calendário', cronogramas: 'Cronogramas', clientes: 'Clientes', chamados: 'Chamados' })[aba] || aba}${D && filtro ? ' · ' + (filtro === BRUNNA ? 'Brunna' : cliente(+filtro).nome) : ''}` };
+  window.bwAjuda = { senha: () => senha, quem: () => (dona() ? 'Brunna' : eu || 'Equipe (sem nome)'), tela: () => `Equipe · ${({ quadro: 'Quadro', pendencias: 'Pendências', calendario: 'Calendário', cronogramas: 'Cronogramas', clientes: 'Clientes', chamados: 'Chamados' })[aba] || aba}${D && filtro ? ' · ' + (filtro === BRUNNA ? 'Brunna' : cliente(+filtro).nome) : ''}` };
 
   // ——— entrada ———
   function mostra(qual) { ['entrar', 'quem', 'painel'].forEach(id => { $('#' + id).hidden = id !== qual; }); }
@@ -66,6 +66,7 @@
     try {
       D = await api('');
       D.conteudos.forEach(c => { c.historico = c.historico || []; c.links = c.links || []; });
+      D.pendencias = D.pendencias || [];
       if (primeira) {
         if (dona()) { eu = 'Brunna'; $('#ir-admin').hidden = false; $('#ir-chamados').hidden = false; }
         else { const n = ler(NOME, localStorage); eu = D.pessoas.some(p => p.nome === n) ? n : ''; }
@@ -109,12 +110,13 @@
   $('#atualizar').addEventListener('click', () => carrega(false));
 
   // ——— abas ———
-  const ABAS = ['quadro', 'calendario', 'cronogramas', 'clientes', 'chamados'];
+  const ABAS = ['quadro', 'pendencias', 'calendario', 'cronogramas', 'clientes', 'chamados'];
   function mostraAba(qual) {
     aba = ABAS.includes(qual) && (qual !== 'chamados' || dona()) ? qual : 'quadro';
     $$('.ad-bloco[data-aba]').forEach(s => { s.hidden = s.dataset.aba !== aba; });
     $$('.ad-ilha a[data-aba]').forEach(a => { if (a.dataset.aba === aba) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
-    $('.eq-barra').hidden = !['quadro', 'calendario'].includes(aba);
+    $('.eq-barra').hidden = !['quadro', 'pendencias', 'calendario'].includes(aba);
+    if (aba === 'pendencias' || aba === 'cronogramas') poeOrg(aba);
     if (aba === 'chamados') carregaChamados();
   }
   $('.ad-ilha').addEventListener('click', ev => {
@@ -125,7 +127,7 @@
   // ——— desenho geral ———
   function desenha() {
     if (!D) return;
-    desenhaFiltro(); desenhaQuadro(); desenhaCalendario(); desenhaCronoClientes(); desenhaClientes();
+    desenhaFiltro(); desenhaQuadro(); desenhaPendencias(); desenhaCalendario(); desenhaCronoClientes(); desenhaClientes();
     const n = D.chamados_abertos || 0, b = $('#ilha-chamados'); b.hidden = !n; b.textContent = n;
     if (aberto && $('#ficha').open) preencheFicha();
   }
@@ -135,7 +137,7 @@
     const chip = (id, nome, cor) => `<button type="button" class="eq-chip" data-f="${id}" aria-pressed="${String(filtro) === String(id)}">${cor ? `<i style="--cor:${cor}"></i>` : ''}${esc(nome)}</button>`;
     $('#filtro').innerHTML = chip('', 'Geral') + chip(BRUNNA, 'Brunna', COR_BRUNNA) + D.clientes.map(c => chip(c.id, c.nome, corDe(c.id))).join('');
   }
-  $('#filtro').addEventListener('click', ev => { const b = ev.target.closest('[data-f]'); if (!b) return; filtro = b.dataset.f; desenhaFiltro(); desenhaQuadro(); desenhaCalendario(); });
+  $('#filtro').addEventListener('click', ev => { const b = ev.target.closest('[data-f]'); if (!b) return; filtro = b.dataset.f; desenhaFiltro(); desenhaQuadro(); desenhaPendencias(); desenhaCalendario(); });
 
   // ——— quadro ———
   function ajusteDoCard(c) {
@@ -177,11 +179,10 @@
           <ul>${itens.map(cartao).join('') || '<li class="eq-vazio">Nada aqui</li>'}</ul></section>`;
       }).join('');
     } else {
-      const s = semana();
       let itens = lista.filter(FILTRO_VISTA[vista]);
       if (vista === 'programado') itens = itens.slice(-60);
-      const vazio = { semana: `Nada pendente até domingo (${dataCurta(s.fim)}).`, ajustes: 'Nenhum ajuste pedido. 🎉', aprovados: 'Nada aprovado esperando programação.', programado: 'Nada programado ainda.' }[vista];
-      const nota = vista === 'semana' ? `<p class="eq-vista-nota">Tudo que não está aprovado com data até ${dataCurta(s.fim)}, inclusive o que atrasou.</p>` : '';
+      const vazio = { ajustes: 'Nenhum ajuste pedido. 🎉', aprovados: 'Nada aprovado esperando programação.', programado: 'Nada programado ainda.' }[vista];
+      const nota = '';
       $('#quadro').className = 'eq-lista-vista';
       $('#quadro').innerHTML = nota + (itens.length ? `<ul class="eq-lista">${itens.map(cartao).join('')}</ul>` : `<p class="eq-vazio">${vazio}</p>`);
     }
@@ -521,6 +522,342 @@
     finally { b.disabled = false; }
   });
 
+  // ——— pendências da semana: checklist de tarefas + conteúdos da semana ———
+  const GRUPOS = { atrasada: 'Atrasadas', semana: 'Até domingo', sem: 'Sem prazo', depois: 'Mais pra frente' };
+  const grupoDe = (p, s, hoje) => (!p.prazo ? 'sem' : p.prazo < hoje ? 'atrasada' : p.prazo <= s.fim ? 'semana' : 'depois');
+  const pendDoQuadro = p => !filtro || (filtro === BRUNNA ? p.cliente_id === null : p.cliente_id === +filtro);
+  const conteudosDaSemana = () => visiveis().filter(FILTRO_VISTA.semana).sort((a, b) => String(a.data).localeCompare(String(b.data)));
+  // o próximo passo de cada conteúdo vira o item do checklist
+  function passo(c) {
+    const meu = c.cliente_id === null, livre = meu || dona();
+    if (c.etapa === 'pendente') return { etapa: 'producao', texto: 'Começar a produção' };
+    if (c.etapa === 'producao') return { etapa: 'aprovacao', texto: livre ? 'Pronto, mandar para aprovação' : 'Pronto, mandar para a Brunna' };
+    if (c.etapa === 'ajuste') return { etapa: 'aprovacao', texto: livre ? 'Ajuste feito, mandar para aprovação' : 'Ajuste feito, mandar para a Brunna' };
+    if (c.etapa === 'aprovacao' && meu) return { etapa: 'aprovado', texto: 'Aprovar' };
+    if (c.etapa === 'aprovacao' && c.com_cliente) return dona() ? { etapa: 'aprovado', texto: 'Cliente aprovou' } : { texto: 'Com o cliente: esperando aprovar pelo link' };
+    if (c.etapa === 'aprovacao') return dona() ? { etapa: 'aprovacao', cliente: true, texto: 'Aprovar e mandar pro cliente' } : { texto: 'Esperando a Brunna aprovar' };
+    return null;
+  }
+  function chipQuadro(cid) { return cid === null ? '' : `<span class="eq-selo"><i class="eq-bolinha" style="--cor:${corDe(cid)}"></i>${esc(cliente(cid).nome)}</span>`; }
+  function itemTarefa(p, hoje) {
+    const atrasada = !p.feito && p.prazo && p.prazo < hoje;
+    return `<li class="eq-check${p.feito ? ' feito' : ''}">
+      <label><input type="checkbox" data-pend="${p.id}" ${p.feito ? 'checked' : ''}><span>${esc(p.texto)}</span></label>
+      <span class="eq-check-info">${chipQuadro(p.cliente_id)}${p.prazo ? `<span class="eq-selo${atrasada ? ' eq-selo-ajuste' : ''}">até ${dataCurta(p.prazo)}</span>` : ''}${p.responsavel ? `<span class="eq-ini" title="${esc(p.responsavel)}">${esc(iniciais(p.responsavel))}</span>` : ''}${p.feito && p.feito_por ? `<small>feito por ${esc(p.feito_por)}</small>` : ''}</span>
+      <button type="button" class="eq-check-edita" data-edita-pend="${p.id}" aria-label="Editar: ${esc(p.texto)}">Editar</button>
+    </li>`;
+  }
+  function desenhaPendencias() {
+    const s = semana(), hoje = hojeISO(), todas = D.pendencias || [];
+    const abertas = todas.filter(p => !p.feito), minhas = todas.filter(pendDoQuadro);
+    const urgentes = abertas.filter(p => p.prazo && p.prazo <= s.fim).length + D.conteudos.filter(FILTRO_VISTA.semana).filter(c => c.data < hoje).length;
+    const b = $('#ilha-pend'); b.hidden = !urgentes; b.textContent = urgentes;
+    $('#pend-semana').textContent = `Semana de ${dataCurta(s.ini)} a ${dataCurta(s.fim)}${filtro ? ' · ' + (filtro === BRUNNA ? 'Brunna' : cliente(+filtro).nome) : ''}`;
+    const abertasQ = minhas.filter(p => !p.feito), feitas = minhas.filter(p => p.feito);
+    let h = Object.entries(GRUPOS).map(([g, nome]) => {
+      const itens = abertasQ.filter(p => grupoDe(p, s, hoje) === g); if (!itens.length) return '';
+      return `<p class="eq-check-grupo${g === 'atrasada' ? ' atrasada' : ''}">${nome} <small>${itens.length}</small></p><ul class="eq-checklist">${itens.map(p => itemTarefa(p, hoje)).join('')}</ul>`;
+    }).join('') || '<p class="eq-vazio">Nenhuma tarefa aberta. 🎉</p>';
+    if (feitas.length) h += `<details class="eq-feitas"><summary>Feitas nos últimos 14 dias (${feitas.length})</summary><ul class="eq-checklist">${feitas.map(p => itemTarefa(p, hoje)).join('')}</ul></details>`;
+    $('#pend-tarefas').innerHTML = h;
+    const cs = conteudosDaSemana();
+    $('#pend-conteudos').innerHTML = cs.length ? `<ul class="eq-checklist">${cs.map(c => {
+      const p = passo(c), atrasado = c.data < hoje;
+      return `<li class="eq-check">
+        <label><input type="checkbox" data-passo="${c.id}" ${p && p.etapa ? '' : 'disabled'}><span><b>${esc(c.titulo)}</b><small class="eq-check-passo">${esc(p ? p.texto : D.etapas[c.etapa])}</small></span></label>
+        <span class="eq-check-info">${chipQuadro(c.cliente_id) || '<span class="eq-selo">Brunna</span>'}<span class="eq-selo${atrasado ? ' eq-selo-ajuste' : ''}">${dataCurta(c.data)}${atrasado ? ' · atrasado' : ''}</span><span class="eq-selo e-${c.etapa}"><i></i>${esc(nomeEtapa(c))}</span>${c.formato ? `<span class="eq-selo">${esc(c.formato)}</span>` : ''}</span>
+        <button type="button" class="eq-check-edita" data-abre="${c.id}">Abrir</button>
+      </li>`;
+    }).join('')}</ul>` : `<p class="eq-vazio">Nenhum conteúdo pendente até ${dataCurta(s.fim)}. 🎉</p>`;
+  }
+  $('#pend-tarefas').addEventListener('change', async ev => {
+    const cx = ev.target.closest('[data-pend]'); if (!cx) return;
+    const p = D.pendencias.find(x => x.id === +cx.dataset.pend); if (!p) return;
+    const feito = cx.checked; cx.disabled = true;
+    try { const r = await api('?pendencia=' + p.id, { method: 'PATCH', body: { feito, por: eu } }); Object.assign(p, r.pendencia); desenhaPendencias(); aviso(feito ? 'Feito ✓' : 'Voltou para as abertas'); }
+    catch (e) { cx.checked = !feito; cx.disabled = false; aviso(e.message, true); }
+  });
+  $('#pend-conteudos').addEventListener('change', async ev => {
+    const cx = ev.target.closest('[data-passo]'); if (!cx) return;
+    const c = D.conteudos.find(x => x.id === +cx.dataset.passo), p = c && passo(c);
+    if (!p || !p.etapa) { cx.checked = false; return; }
+    cx.disabled = true;
+    try { await mudaEtapa(c.id, p.etapa, p.cliente ? { com_cliente: true } : {}); } catch {}
+    desenhaPendencias();
+  });
+  $('[data-aba="pendencias"]').addEventListener('click', ev => {
+    const e = ev.target.closest('[data-edita-pend]'); if (e) return abrePend(+e.dataset.editaPend);
+    const a = ev.target.closest('[data-abre]'); if (a) abreFicha(+a.dataset.abre);
+  });
+
+  // nova / editar pendência
+  let pendAberta = null;
+  function abrePend(id) {
+    const p = id ? D.pendencias.find(x => x.id === id) : null, f = $('#pend-form');
+    pendAberta = p; f.reset(); $('#pd-erro').textContent = '';
+    $('#pd-tit').textContent = p ? 'Editar pendência' : 'Nova pendência';
+    $('#pd-cliente').innerHTML = `<option value="${BRUNNA}">Brunna / geral</option>` + D.clientes.map(c => `<option value="${c.id}">${esc(c.nome)}</option>`).join('');
+    $('#pd-resp').innerHTML = '<option value="">Ninguém ainda</option>' + [...new Set([...D.pessoas.map(x => x.nome), 'Brunna', p && p.responsavel].filter(Boolean))].map(n => `<option>${esc(n)}</option>`).join('');
+    f.elements.texto.value = p ? p.texto : '';
+    f.elements.cliente_id.value = p ? (p.cliente_id === null ? BRUNNA : p.cliente_id) : (filtro || BRUNNA);
+    f.elements.prazo.value = p ? p.prazo || '' : '';
+    f.elements.responsavel.value = p ? p.responsavel || '' : '';
+    $('#pd-excluir').hidden = !p;
+    $('#pend-dlg').showModal(); f.elements.texto.focus();
+  }
+  $('#pend-nova').addEventListener('click', () => abrePend());
+  $('#pend-form').addEventListener('submit', async ev => {
+    ev.preventDefault();
+    const f = ev.target, texto = f.elements.texto.value.trim();
+    if (texto.length < 2) { $('#pd-erro').textContent = 'Escreva o que precisa ser feito.'; return; }
+    const corpo = { texto, cliente_id: idDoQuadro(f.elements.cliente_id.value), prazo: f.elements.prazo.value || null, responsavel: f.elements.responsavel.value || null, por: eu };
+    try {
+      if (pendAberta) { const r = await api('?pendencia=' + pendAberta.id, { method: 'PATCH', body: corpo }); Object.assign(pendAberta, r.pendencia); }
+      else { const r = await api('?acao=pendencias', { method: 'POST', body: { itens: [corpo], por: eu } }); D.pendencias.push(...r.criadas); if (r.repetidas) aviso('Essa pendência já estava na lista.', true); }
+      $('#pend-dlg').close(); desenhaPendencias();
+    } catch (e) { $('#pd-erro').textContent = e.message; }
+  });
+  $('#pd-excluir').addEventListener('click', async () => {
+    const p = pendAberta; if (!p || !confirm(`Excluir a pendência "${p.texto}"? Não dá para desfazer. (Para só concluir, use o tique.)`)) return;
+    try { await api('?pendencia=' + p.id, { method: 'DELETE' }); D.pendencias = D.pendencias.filter(x => x.id !== p.id); $('#pend-dlg').close(); desenhaPendencias(); aviso('Excluída'); }
+    catch (e) { $('#pd-erro').textContent = e.message; }
+  });
+
+  // a lista em texto: copiar para o WhatsApp ou baixar. Colada de volta no organizador, os ✅ viram "feito".
+  function textoPendencias() {
+    const s = semana(), hoje = hojeISO(), minhas = (D.pendencias || []).filter(pendDoQuadro);
+    const quadroNome = filtro ? ' · ' + (filtro === BRUNNA ? 'Brunna' : cliente(+filtro).nome) : '';
+    const meta = p => [p.cliente_id !== null && !semAcento(p.texto).includes(semAcento(cliente(p.cliente_id).nome)) ? cliente(p.cliente_id).nome : '', p.prazo ? 'até ' + dataCurta(p.prazo) : '', p.responsavel || ''].filter(Boolean).join(' · ');
+    const linha = p => `${p.feito ? '✅' : '☐'} ${p.texto}${meta(p) ? ' — ' + meta(p) : ''}`;
+    const l = [`*Pendências da semana* (${dataCurta(s.ini)} a ${dataCurta(s.fim)})${quadroNome}`];
+    for (const [g, nome] of Object.entries(GRUPOS)) {
+      const itens = minhas.filter(p => !p.feito && grupoDe(p, s, hoje) === g);
+      if (itens.length) l.push('', `*${nome}*`, ...itens.map(linha));
+    }
+    const feitas = minhas.filter(p => p.feito && p.feito_em >= s.ini);
+    if (feitas.length) l.push('', '*Feitas esta semana*', ...feitas.map(linha));
+    const cs = conteudosDaSemana();
+    if (cs.length) l.push('', '*Conteúdos da semana*', ...cs.map(c => `☐ ${cliente(c.cliente_id).nome} · ${dataCurta(c.data)}${c.formato ? ' · ' + c.formato : ''} · ${c.titulo} (${D.etapas[c.etapa]})`));
+    if (l.length === 1) l.push('', 'Nada pendente. 🎉');
+    return l.join('\n');
+  }
+  $('#pend-copia').addEventListener('click', async () => {
+    const t = textoPendencias();
+    try { await navigator.clipboard.writeText(t); aviso('Lista copiada. É só colar no WhatsApp.'); } catch { prompt('Copie a lista:', t); }
+  });
+  $('#pend-baixa').addEventListener('click', () => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([textoPendencias()], { type: 'text/plain;charset=utf-8' }));
+    a.download = `pendencias-${hojeISO()}.txt`; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    aviso('Lista baixada');
+  });
+
+  // ——— organizador: texto, print e áudio → conteúdos (quadro e calendário) e pendências (checklist) ———
+  let org = [], orgModo = 'cronogramas', orgAbertoPend = false, usouPrint = false, usouAudio = false, ouvindo = null;
+  const semAcento = s => String(s || '').normalize('NFC').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const GENERICAS = new Set(['clinica', 'studio', 'estudio', 'loja', 'cafe', 'evento', 'casamento', 'restaurante', 'salao', 'academia', 'escritorio', 'consultorio', 'instituto', 'espaco', 'centro', 'grupo', 'doutor', 'doutora', 'casa', 'beleza', 'moda', 'odonto', 'odontologia', 'estetica']);
+  const RE_WHATS = /^\s*\[?\d{1,2}\/\d{1,2}\/\d{2,4},?\s+\d{1,2}:\d{2}(?::\d{2})?\]?\s*(?:-\s*)?(?:[^:\n]{1,40}:\s+)?/;
+  const RE_FEITO = /^\s*(?:✅|✔️?|☑️?|\[x\]|\(x\))\s*/i;
+  const RE_CAIXA = /^\s*(?:☐|⬜|▢|□|🔲|\[ ?\]|\( ?\)|[-–•*▪●>]|\d{1,2}[.)])\s*/;
+  const RE_TAREFA = /^(?:mandar|enviar|gravar|editar|responder|cobrar|ligar|fazer|criar|agendar|aprovar|revisar|ajustar|pagar|marcar|organizar|separar|pedir|falar|conferir|atualizar|finalizar|entregar|subir|baixar|comprar|resolver|ver|checar|lembrar|chamar|montar|preparar|definir|escrever|trocar|arrumar|reuni[aã]o|call)\b/i;
+  const RE_POSTAR = /^(?:postar|publicar|programar|agendar)\b/i;
+  const RE_FORMATO = /\b(?:reels?|carross[eé]l|est[áa]tico|stories|story|v[íi]deo|live|tiktok|post)\b/i;
+  const RE_REL = /(?:\s*\b(?:at[ée]|na|no|pra|para|de|dia)\s+)?\b(hoje|depois de amanh[ãa]|amanh[ãa]|domingo|segunda|ter[çc]a|quarta|quinta|sexta|s[áa]bado)(?:-feira)?(?![a-zà-ú])/i;
+  const RE_ETAPA_FIM = /\s*\((?:Pendente|Em produção|Em aprovação|Ajuste|Aprovado|Programado)[^)]*\)\s*$/i;
+  const DIAS_SEMANA = ['domingo', 'segunda', 'terca', 'quarta', 'quinta', 'sexta', 'sabado'];
+  function dataRelativa(linha) {
+    const m = linha.match(RE_REL); if (!m) return null;
+    const w = semAcento(m[1]), d = new Date(); d.setHours(12);
+    if (w === 'amanha') d.setDate(d.getDate() + 1);
+    else if (w.startsWith('depois')) d.setDate(d.getDate() + 2);
+    else if (w !== 'hoje') d.setDate(d.getDate() + (DIAS_SEMANA.indexOf(w) - d.getDay() + 7) % 7);
+    return { data: iso(d), resto: (linha.slice(0, m.index) + ' ' + linha.slice(m.index + m[0].length)).replace(/\s{2,}/g, ' ').trim() };
+  }
+  // acha o cliente pelo nome (inteiro ou uma palavra marcante dele) ou pelo @ do Instagram
+  function achaCliente(linha) {
+    const l = ' ' + semAcento(linha).replace(/[^a-z0-9&@]+/g, ' ') + ' ';
+    let melhor = null, nota = 0;
+    for (const c of D.clientes) {
+      const n = semAcento(c.nome).replace(/[^a-z0-9&]+/g, ' ').trim();
+      const insta = semAcento(c.instagram || '').replace(/^@/, '');
+      let p = 0;
+      if (n && l.includes(` ${n} `)) p = 3;
+      else if (insta && (l.includes(` @${insta} `) || l.includes(` ${insta} `))) p = 3;
+      else if (n.split(' ').some(w => w.length >= 4 && !GENERICAS.has(w) && l.includes(` ${w} `))) p = 1;
+      if (p > nota) { melhor = c; nota = p; }
+    }
+    return melhor;
+  }
+  // tira o nome do cliente do começo da linha ("Café Aroma: reels..." → "reels...")
+  function tiraCliente(linha, c) {
+    const n = semAcento(c.nome), l = semAcento(linha);
+    if (l.startsWith(n) && /^[\s:\-–—|·,]/.test(linha.slice(n.length) || ' ')) return linha.slice(n.length).replace(/^[\s:\-–—|·,]+/, '');
+    return linha;
+  }
+  const ehCabecalhoOrg = l => {
+    const t = semAcento(l).replace(/\([^)]*\)/g, ' ').replace(/[*_~:\d\/.,-]+/g, ' ').replace(/\s+/g, ' ').trim();
+    if (/^(pendencias?( da semana)?|tarefas|a fazer|to ?do|feitas?( esta semana| nos ultimos dias)?|ate domingo|atrasadas|sem prazo|mais pra frente)$/.test(t)) return t.startsWith('feita') ? 'feita' : 'pendencia';
+    if (/^(conteudos?( da semana)?|cronograma|calendario|posts?|postagens)$/.test(t)) return 'conteudo';
+    return null;
+  };
+  function organiza(texto, modo) {
+    const linhas = String(texto || '').replace(/\r/g, '').split('\n');
+    const itens = []; let quadroAtual = null, tipoSecao = null;
+    for (const bruta of linhas) {
+      let l = bruta.normalize('NFC').replace(RE_WHATS, '').replace(/\s+/g, ' ').trim();
+      if (!l) continue;
+      const sec = ehCabecalhoOrg(l); if (sec) { tipoSecao = sec; continue; }
+      // linha só com o nome do cliente: vale para as próximas
+      const lh = l.replace(/^[*_\s]+|[*_:\s]+$/g, ''), soCliente = achaCliente(lh);
+      if (soCliente && !tiraCliente(lh, soCliente).replace(/[\s:*_\-–—.!]+/g, '')) { quadroAtual = soCliente.id; continue; }
+      if (/^(brunna|meu perfil|minha conta|meu insta(gram)?)[\s:*]*$/i.test(l)) { quadroAtual = BRUNNA; continue; }
+      let feito = RE_FEITO.test(l) || tipoSecao === 'feita';
+      l = l.replace(RE_FEITO, '').replace(RE_CAIXA, '').replace(/^[*_]+|[*_]+$/g, '').trim();
+      if (!l) continue;
+      // formato da lista exportada: "texto — cliente · até 09/12 · pessoa"
+      let meta = '';
+      const corte = l.indexOf(' — '); if (corte > 0) { meta = l.slice(corte + 3); l = l.slice(0, corte).trim(); }
+      const cli = achaCliente(l) || (meta && achaCliente(meta));
+      if (cli) l = tiraCliente(l, cli);
+      const quadro = cli ? String(cli.id) : quadroAtual ? String(quadroAtual) : '';
+      let x = window.bwDataNaLinha(l, texto), data = x.data;
+      if (!data && meta) data = window.bwDataNaLinha(meta, texto).data;
+      let rel = null; if (!data) { rel = dataRelativa(x.resto); if (rel) data = rel.data; }
+      const resto = rel ? rel.resto : x.resto;
+      const temFormato = RE_FORMATO.test(l);
+      let tipo = RE_TAREFA.test(resto) && !(RE_POSTAR.test(resto) && temFormato) ? 'pendencia'
+        : temFormato ? 'conteudo' : tipoSecao === 'conteudo' ? 'conteudo' : tipoSecao ? 'pendencia' : modo === 'pendencias' ? 'pendencia' : 'conteudo';
+      if (feito) tipo = 'pendencia';
+      const responsavel = meta ? (D.pessoas.find(p => semAcento(meta).split(/[^a-z]+/).includes(semAcento(p.nome).split(' ')[0])) || {}).nome || null : null;
+      const it = tipo === 'conteudo'
+        ? { tipo, quadro, data, hora: x.hora, formato: x.formato, texto: ((rel ? window.bwDataNaLinha(rel.resto).titulo : x.titulo) || resto).replace(RE_ETAPA_FIM, '') }
+        : { tipo: feito ? 'feita' : 'pendencia', quadro, data, hora: null, formato: null, texto: resto.replace(/^[\s:\-–—|·,]+|[\s:\-–—|·,]+$/g, ''), responsavel };
+      if (!it.texto) continue;
+      // o que já está no quadro não entra de novo
+      const n = semAcento(it.texto);
+      it.existe = tipo === 'conteudo' && D.conteudos.some(c => (quadro ? String(c.cliente_id ?? BRUNNA) === quadro : true) && semAcento(c.titulo) === n);
+      it.ok = !it.existe;
+      itens.push(it);
+    }
+    return itens;
+  }
+  function poeOrg(lugar) {
+    const slot = $(`[data-org-slot="${lugar}"]`), o = $('#org'); if (!slot) return;
+    if (o.parentElement !== slot) slot.appendChild(o);
+    orgModo = lugar;
+    $('#org-titulo').textContent = lugar === 'pendencias' ? 'Atualizar as pendências: mensagem, print ou áudio' : 'Mandar tudo junto: texto, print e áudio';
+    o.hidden = lugar === 'pendencias' && !orgAbertoPend;
+    $('#pend-msgs').setAttribute('aria-expanded', String(orgAbertoPend));
+  }
+  $('#pend-msgs').addEventListener('click', () => { orgAbertoPend = !orgAbertoPend; poeOrg('pendencias'); if (orgAbertoPend) $('#org-texto').focus(); });
+  const orgFalha = msg => { const f = $('#org-falha'); f.hidden = !msg; f.textContent = msg || ''; };
+  const orgStatus = msg => { $('#org-status').textContent = msg || ''; };
+  $('#org-img').addEventListener('change', async ev => {
+    const arqs = [...ev.target.files]; ev.target.value = ''; if (!arqs.length) return;
+    const ruim = arqs.find(a => !/^image\//.test(a.type)); if (ruim) return orgFalha(`"${ruim.name}" não é uma imagem (use PNG ou JPG).`);
+    const grande = arqs.find(a => a.size > 15e6); if (grande) return orgFalha(`"${grande.name}" passa de 15 MB. Mande um print menor.`);
+    orgFalha(''); orgStatus('Lendo o print… (a primeira vez demora um pouco)');
+    try {
+      const t = await window.bwTextoDaImagem(arqs, p => orgStatus(`Lendo o print… ${Math.round(p * 100)}%`));
+      if (!t || !t.trim()) throw new Error('Não consegui ler nenhum texto nesse print. Tente um print mais nítido.');
+      const ta = $('#org-texto'); ta.value = (ta.value.trim() ? ta.value.trim() + '\n' : '') + t.trim();
+      usouPrint = true; orgStatus(`Li ${arqs.length === 1 ? 'o print' : `os ${arqs.length} prints`} e coloquei o texto na caixa. Confira e toque em Organizar.`);
+    } catch (e) { orgStatus(''); orgFalha(`Não deu certo: ${e.message || 'erro desconhecido'}`); }
+  });
+  // áudio: o próprio navegador transcreve enquanto você fala (Chrome, Edge e Safari)
+  const Reconhece = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!Reconhece) $('#org-dica').textContent = 'Este navegador não transcreve áudio: use o microfone do teclado do celular para ditar na caixa, ou abra no Chrome. Áudio do WhatsApp: segure o áudio, toque em "Transcrever" e cole aqui.';
+  $('#org-fala').addEventListener('click', () => {
+    if (ouvindo) { ouvindo.stop(); return; }
+    if (!Reconhece) return orgFalha('Este navegador não transcreve áudio. No celular, toque no microfone do teclado e dite dentro da caixa de texto.');
+    const r = new Reconhece(), ta = $('#org-texto'), base = ta.value.trim() ? ta.value.trim() + '\n' : '';
+    r.lang = 'pt-BR'; r.continuous = true; r.interimResults = true;
+    r.onresult = ev => {
+      let t = ''; for (let i = 0; i < ev.results.length; i++) t += ev.results[i][0].transcript + (ev.results[i].isFinal ? '\n' : '');
+      ta.value = base + t.replace(/\s*\b(?:nova linha|pr[óo]ximo item|pr[óo]ximo)\b[.,]?\s*/gi, '\n').replace(/\n\s+/g, '\n');
+      usouAudio = true;
+    };
+    r.onerror = ev => orgFalha({ 'not-allowed': 'O navegador não deixou usar o microfone. Toque no cadeado da barra de endereço e permita o microfone.', 'no-speech': 'Não ouvi nada. Toque em Gravar áudio e fale perto do celular.', network: 'A transcrição precisa de internet. Confira a conexão.', 'audio-capture': 'Não achei microfone neste aparelho.' }[ev.error] || `O áudio parou (${ev.error}).`);
+    r.onend = () => { ouvindo = null; $('#org-fala').setAttribute('aria-pressed', 'false'); $('#org-fala').textContent = 'Gravar áudio'; orgStatus(ta.value.trim() ? 'Áudio transcrito na caixa. Confira e toque em Organizar.' : ''); };
+    try { r.start(); } catch (e) { return orgFalha('Não consegui ligar o microfone: ' + e.message); }
+    ouvindo = r; orgFalha('');
+    $('#org-fala').setAttribute('aria-pressed', 'true'); $('#org-fala').textContent = 'Parar de gravar';
+    orgStatus('Ouvindo… fale um item de cada vez e diga "próximo" entre eles.');
+  });
+  $('#org-ler').addEventListener('click', () => {
+    if (ouvindo) ouvindo.stop();
+    const t = $('#org-texto').value; orgFalha('');
+    if (t.trim().length < 3) return orgFalha('Escreva, cole, mande um print ou grave um áudio primeiro.');
+    org = organiza(t, orgModo);
+    if (!org.length) return orgFalha('Não achei nada para organizar. Escreva um item por linha.');
+    const nc = org.filter(i => i.tipo === 'conteudo').length, np = org.length - nc, ja = org.filter(i => i.existe).length;
+    orgStatus(`Achei ${nc} conteúdo${nc === 1 ? '' : 's'} e ${np} pendência${np === 1 ? '' : 's'}${ja ? ` (${ja} já estava${ja === 1 ? '' : 'm'} no quadro, desmarcado${ja === 1 ? '' : 's'})` : ''}. Confira e salve.`);
+    desenhaOrg();
+  });
+  $('#org-limpa').addEventListener('click', () => { if (ouvindo) ouvindo.stop(); $('#org-texto').value = ''; org = []; $('#org-previa').hidden = true; orgStatus(''); orgFalha(''); usouPrint = usouAudio = false; });
+  function desenhaOrg() {
+    const opQ = `<option value="">${'Escolha'}</option><option value="${BRUNNA}">Brunna</option>` + D.clientes.map(c => `<option value="${c.id}">${esc(c.nome)}</option>`).join('');
+    $('#org-linhas').innerHTML = org.map((i, n) => `<tr class="${i.ok ? '' : 'fora'}${i.tipo === 'conteudo' && !i.quadro ? ' falta' : ''}">
+      <td><input type="checkbox" data-n="${n}" data-k="ok" ${i.ok ? 'checked' : ''} aria-label="Salvar esta linha"></td>
+      <td><select data-n="${n}" data-k="tipo" aria-label="Tipo"><option value="conteudo">Conteúdo</option><option value="pendencia">Pendência</option><option value="feita">Pendência feita ✓</option></select>${i.existe ? '<small class="eq-confirmar">já está no quadro</small>' : ''}</td>
+      <td><select data-n="${n}" data-k="quadro" aria-label="Quadro">${opQ.replace('>Brunna<', i.tipo === 'conteudo' ? '>Brunna<' : '>Brunna / geral<')}</select></td>
+      <td><input type="date" data-n="${n}" data-k="data" value="${esc(i.data || '')}" aria-label="Data">${!i.data && i.tipo === 'conteudo' ? '<small class="eq-confirmar">a confirmar</small>' : ''}</td>
+      <td><input type="time" data-n="${n}" data-k="hora" value="${esc(i.hora || '')}" aria-label="Hora" ${i.tipo === 'conteudo' ? '' : 'disabled'}></td>
+      <td><input data-n="${n}" data-k="formato" value="${esc(i.formato || '')}" list="formatos" maxlength="40" aria-label="Formato" ${i.tipo === 'conteudo' ? '' : 'disabled'}></td>
+      <td><input data-n="${n}" data-k="texto" value="${esc(i.texto || '')}" maxlength="500" aria-label="Texto"></td>
+    </tr>`).join('');
+    $$('#org-linhas tr').forEach((tr, n) => { tr.querySelector('[data-k="tipo"]').value = org[n].tipo; tr.querySelector('[data-k="quadro"]').value = org[n].quadro || ''; });
+    $('#org-todos').checked = org.every(i => i.ok);
+    $('#org-erro').textContent = ''; $('#org-previa').hidden = false;
+    contaOrg();
+  }
+  function contaOrg() {
+    const ok = org.filter(i => i.ok && (i.texto || '').trim()), nc = ok.filter(i => i.tipo === 'conteudo').length, np = ok.length - nc;
+    $('#org-salva').textContent = `Salvar ${[nc ? `${nc} conteúdo${nc === 1 ? '' : 's'}` : '', np ? `${np} pendência${np === 1 ? '' : 's'}` : ''].filter(Boolean).join(' e ') || 'tudo'}`;
+    const falta = ok.filter(i => i.tipo === 'conteudo' && !i.quadro).length;
+    $('#org-resumo').textContent = falta ? `${falta} conteúdo${falta === 1 ? '' : 's'} sem quadro: escolha de quem é (linhas em amarelo).` : '';
+  }
+  $('#org-linhas').addEventListener('input', ev => {
+    const el = ev.target.closest('[data-k]'); if (!el) return;
+    const i = org[+el.dataset.n], k = el.dataset.k;
+    i[k] = k === 'ok' ? el.checked : el.value;
+    if (k === 'tipo') return desenhaOrg();
+    const tr = el.closest('tr');
+    tr.classList.toggle('fora', !i.ok); tr.classList.toggle('falta', i.tipo === 'conteudo' && !i.quadro);
+    contaOrg();
+  });
+  $('#org-todos').addEventListener('change', ev => { org.forEach(i => { i.ok = ev.target.checked; }); desenhaOrg(); });
+  $('#org-linha').addEventListener('click', () => { org.push({ ok: true, tipo: orgModo === 'pendencias' ? 'pendencia' : 'conteudo', quadro: filtro || '', data: null, hora: null, formato: '', texto: '' }); desenhaOrg(); $$('#org-linhas [data-k="texto"]').pop().focus(); });
+  $('#org-salva').addEventListener('click', async () => {
+    const ok = org.filter(i => i.ok && (i.texto || '').trim());
+    if (!ok.length) { $('#org-erro').textContent = 'Marque pelo menos uma linha com texto.'; return; }
+    if (ok.some(i => i.tipo === 'conteudo' && !i.quadro)) { $('#org-erro').textContent = 'Escolha o quadro dos conteúdos marcados em amarelo.'; return; }
+    const origem = usouAudio ? 'audio' : usouPrint ? 'imagem' : 'texto';
+    const b = $('#org-salva'); b.disabled = true; $('#org-erro').textContent = '';
+    const feitos = [];
+    try {
+      const grupos = {};
+      ok.filter(i => i.tipo === 'conteudo').forEach(i => { (grupos[i.quadro] = grupos[i.quadro] || []).push({ titulo: i.texto.trim(), data: i.data || null, hora: i.hora || null, formato: i.formato || null }); });
+      let novos = 0, repetidos = 0;
+      for (const [q, itens] of Object.entries(grupos)) {
+        const r = await api('?acao=importar', { method: 'POST', body: { cliente_id: idDoQuadro(q), itens, por: eu, origem } });
+        novos += r.novos; repetidos += r.repetidos; feitos.push(...itens);
+        org = org.filter(i => !(i.tipo === 'conteudo' && i.quadro === q && i.ok));
+      }
+      const ps = ok.filter(i => i.tipo !== 'conteudo').map(i => ({ texto: i.texto.trim(), cliente_id: i.quadro ? idDoQuadro(i.quadro) : null, prazo: i.data || null, responsavel: i.responsavel || null, feito: i.tipo === 'feita' }));
+      let rp = { novas: 0, feitas: 0, repetidas: 0 };
+      if (ps.length) { rp = await api('?acao=pendencias', { method: 'POST', body: { itens: ps, por: eu, origem } }); org = org.filter(i => i.tipo === 'conteudo' || !i.ok); }
+      const partes = [novos && `${novos} conteúdo${novos === 1 ? '' : 's'} no quadro e no calendário`, rp.novas && `${rp.novas} pendência${rp.novas === 1 ? '' : 's'} nova${rp.novas === 1 ? '' : 's'}`, rp.feitas && `${rp.feitas} marcada${rp.feitas === 1 ? '' : 's'} como feita${rp.feitas === 1 ? '' : 's'}`, (repetidos + rp.repetidas) && `${repetidos + rp.repetidas} já existia${repetidos + rp.repetidas === 1 ? '' : 'm'}`].filter(Boolean);
+      aviso(partes.join(' · ') || 'Nada novo para salvar');
+      $('#org-limpa').click();
+      await carrega(false);
+    } catch (e) {
+      $('#org-erro').textContent = `Não salvou tudo: ${e.message}${feitos.length ? ' (os conteúdos que já foram salvos saíram da lista)' : ''}`;
+      if (feitos.length) { await carrega(false); desenhaOrg(); }
+    } finally { b.disabled = false; }
+  });
+
   // ——— clientes: link de aprovação e equipe ———
   const linkDe = c => `${location.origin}/aprovar?c=${c.aprovacao_codigo}`;
   async function copiaLink(c) {
@@ -589,7 +926,7 @@
   });
 
   // atualiza sozinho a cada 2 minutos, sem atrapalhar quem está com a ficha aberta
-  setInterval(() => { if (D && !document.hidden && !$('dialog[open]') && aba !== 'cronogramas') carrega(false); }, 120000);
+  setInterval(() => { if (D && !document.hidden && !$('dialog[open]') && aba !== 'cronogramas' && !org.length && !ouvindo && !(aba === 'pendencias' && $('#org-texto').value.trim())) carrega(false); }, 120000);
 
   if (senha) carrega(true); else mostra('entrar');
 })();
