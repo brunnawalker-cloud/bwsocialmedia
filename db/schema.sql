@@ -80,3 +80,25 @@ CREATE TABLE IF NOT EXISTS conteudos (
   historico jsonb NOT NULL DEFAULT '[]', criado_em timestamptz NOT NULL DEFAULT now(), atualizado_em timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS conteudos_cliente_data ON conteudos (cliente_id, data);
+
+-- QUADROS NOVOS (dez/2026): status Pendente → Em produção → Em aprovação → Ajuste → Aprovado → Programado
+-- cliente_id vazio = conteúdo da própria Brunna (quadro "Brunna")
+ALTER TABLE conteudos ALTER COLUMN cliente_id DROP NOT NULL;
+-- em aprovação: com_cliente = false está com a Brunna; true está no link do cliente
+ALTER TABLE conteudos ADD COLUMN IF NOT EXISTS com_cliente boolean NOT NULL DEFAULT false;
+-- quem pediu o ajuste (nome da pessoa ou "cliente")
+ALTER TABLE conteudos ADD COLUMN IF NOT EXISTS ajuste_por text;
+-- links do conteúdo: [{ tipo: drive | arte | referencia | outro, url, nome }]
+ALTER TABLE conteudos ADD COLUMN IF NOT EXISTS links jsonb NOT NULL DEFAULT '[]';
+-- converte os status antigos (nada é apagado)
+UPDATE conteudos SET etapa = 'aprovacao', com_cliente = true WHERE etapa = 'cliente';
+UPDATE conteudos SET etapa = 'aprovacao', com_cliente = false WHERE etapa = 'interna';
+UPDATE conteudos SET etapa = CASE WHEN ajuste IS NOT NULL THEN 'ajuste' ELSE 'producao' END WHERE etapa = 'fazendo';
+UPDATE conteudos SET etapa = 'programado' WHERE etapa = 'postado';
+
+-- SUPORTE: botão "Preciso de ajuda" de todas as telas do sistema
+CREATE TABLE IF NOT EXISTS chamados (
+  id serial PRIMARY KEY, texto text NOT NULL, tela text, usuario text, papel text, aparelho text,
+  resolvido boolean NOT NULL DEFAULT false, resolvido_em timestamptz, criado_em timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS chamados_abertos ON chamados (resolvido, criado_em DESC);
