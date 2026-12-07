@@ -49,3 +49,9 @@ export async function papelEquipe(req, res) {
   if (!process.env.DATABASE_URL) { res.status(503).json({ erro: 'Banco de dados não configurado.' }); return false; }
   return papel;
 }
+
+// Mesmo teste do papelEquipe, sem responder nada: devolve 'dona', 'equipe' ou null (usado pelo suporte)
+export function papelDoPedido(req) {
+  const enviada = senhaDoPedido(req);
+  return senhaConfere(enviada, process.env.EQUIPE_SENHA) ? 'dona' : senhaConfere(enviada, senhaDaEquipe()) ? 'equipe' : null;
+}

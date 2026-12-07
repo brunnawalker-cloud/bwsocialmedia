@@ -1,6 +1,7 @@
 // Aprovação do cliente (/aprovar?c=...). Público, sem senha: o código longo do link é a chave.
-//   GET  ?c=codigo                                  → nome do cliente e os conteúdos esperando aprovação (e os últimos aprovados)
-//   POST ?c=codigo { id, acao: 'aprovar' | 'ajuste', nota } → aprova ou pede ajuste (volta para a equipe com a nota)
+//   GET  ?c=codigo                                  → nome do cliente, os conteúdos "Em aprovação" mandados para ele e os aprovados
+//   POST ?c=codigo { id, acao: 'aprovar' | 'ajuste', nota } → Aprovado, ou Ajuste com o pedido dele (volta para a equipe)
+// O cliente só vê os conteúdos dele: o código é único por cliente.
 import { db } from './_db.js';
 
 const limpa = (v, max) => (typeof v === 'string' ? v.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').trim().slice(0, max) : '');
@@ -17,10 +18,12 @@ export default async function handler(req, res) {
 
   if (req.method === 'GET') {
     const itens = await sql`
-      SELECT id, to_char(data, 'YYYY-MM-DD') AS data, hora, formato, titulo, legenda, roteiro, video_url, etapa
+      SELECT id, to_char(data, 'YYYY-MM-DD') AS data, hora, formato, titulo, legenda, roteiro, video_url,
+             (SELECT coalesce(jsonb_agg(l), '[]') FROM jsonb_array_elements(links) l WHERE l->>'tipo' IN ('arte', 'drive')) AS links,
+             etapa
       FROM conteudos WHERE cliente_id = ${cliente.id}
-        AND (etapa = 'cliente' OR (etapa IN ('aprovado', 'postado') AND atualizado_em > now() - interval '21 days'))
-      ORDER BY (etapa = 'cliente') DESC, data NULLS LAST, id`;
+        AND ((etapa = 'aprovacao' AND com_cliente) OR (etapa IN ('aprovado', 'programado') AND atualizado_em > now() - interval '45 days'))
+      ORDER BY (etapa = 'aprovacao') DESC, data NULLS LAST, id`;
     return res.status(200).json({ cliente: cliente.nome, itens });
   }
 
@@ -31,12 +34,13 @@ export default async function handler(req, res) {
     const nota = limpa(b.nota, 1500);
     if (!['aprovar', 'ajuste'].includes(b.acao)) return res.status(400).json({ erro: 'Escolha aprovar ou pedir ajuste.' });
     if (b.acao === 'ajuste' && nota.length < 3) return res.status(400).json({ erro: 'Escreva o que você quer mudar.' });
-    const etapa = b.acao === 'aprovar' ? 'aprovado' : 'fazendo';
-    const texto = b.acao === 'aprovar' ? 'Com o cliente → Aprovado' + (nota ? `: ${nota}` : '') : `Cliente pediu ajuste: ${nota}`;
+    const etapa = b.acao === 'aprovar' ? 'aprovado' : 'ajuste';
+    const texto = b.acao === 'aprovar' ? 'Em aprovação (com o cliente) → Aprovado' + (nota ? `: ${nota}` : '') : `Cliente pediu ajuste: ${nota}`;
     const hist = JSON.stringify([{ em: new Date().toISOString(), por: cliente.nome, texto }]);
     const [ok] = await sql`
-      UPDATE conteudos SET etapa = ${etapa}, ajuste = ${b.acao === 'ajuste' ? nota : null}, historico = historico || ${hist}::jsonb, atualizado_em = now()
-      WHERE id = ${Number(b.id)} AND cliente_id = ${cliente.id} AND etapa = 'cliente' RETURNING id`;
+      UPDATE conteudos SET etapa = ${etapa}, com_cliente = false, ajuste = ${b.acao === 'ajuste' ? nota : null}, ajuste_por = ${b.acao === 'ajuste' ? 'cliente' : null},
+             historico = historico || ${hist}::jsonb, atualizado_em = now()
+      WHERE id = ${Number(b.id)} AND cliente_id = ${cliente.id} AND etapa = 'aprovacao' AND com_cliente RETURNING id`;
     if (!ok) return res.status(409).json({ erro: 'Esse conteúdo já foi respondido.' });
     return res.status(200).json({ ok: true, etapa });
   }
