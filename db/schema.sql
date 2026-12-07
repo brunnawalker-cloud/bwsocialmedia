@@ -110,3 +110,7 @@ CREATE TABLE IF NOT EXISTS pendencias (
   origem text NOT NULL DEFAULT 'manual', criado_por text, criado_em timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS pendencias_abertas ON pendencias (feito, prazo);
+
+-- EQUIPE: WhatsApp (para a cobrança) e formatos que cada pessoa faz (video, carrossel, estatico, stories)
+ALTER TABLE equipe_pessoas ADD COLUMN IF NOT EXISTS telefone text;
+ALTER TABLE equipe_pessoas ADD COLUMN IF NOT EXISTS formatos jsonb NOT NULL DEFAULT '[]';
