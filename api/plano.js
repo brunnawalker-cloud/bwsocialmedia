@@ -1,6 +1,7 @@
 // Plano do ano no /admin (metas, calendário, riscos, viagens, números da agência). Só responde com a senha do painel.
 //   GET                          → { plano } (null se ainda não tem nada salvo)
 //   PUT  { plano }               → salva o plano inteiro
+//   GET  ?acao=drive / PUT ?acao=drive { url } → link do Drive da agência (botão no topo do /admin)
 //   POST ?acao=importar { plano, clientes: [...] } → traz o arquivo do Painel 2027: salva o plano
 //        e cria no quadro de Clientes quem ainda não está lá (compara pelo nome)
 import { liberado } from './_senha.js';
@@ -26,6 +27,18 @@ export default async function handler(req, res) {
   const sql = await db();
   const q = new URL(req.url, 'http://x').searchParams;
   const b = typeof req.body === 'object' && req.body ? req.body : {};
+
+  if (q.get('acao') === 'drive') {
+    if (req.method === 'PUT') {
+      const url = typeof b.url === 'string' ? b.url.trim().slice(0, 600) : '';
+      if (url && !/^https:\/\/[^\s"'<>]+$/i.test(url)) return res.status(400).json({ erro: 'Cole o link completo do Drive (começa com https://).' });
+      await sql`INSERT INTO plano (chave, dados) VALUES ('drive_agencia', ${JSON.stringify({ url: url || null })}::jsonb)
+                ON CONFLICT (chave) DO UPDATE SET dados = EXCLUDED.dados, atualizado_em = now()`;
+      return res.status(200).json({ url: url || null });
+    }
+    const [d] = await sql`SELECT dados->>'url' AS url FROM plano WHERE chave = 'drive_agencia'`;
+    return res.status(200).json({ url: d?.url || null });
+  }
 
   if (req.method === 'GET') {
     const [linha] = await sql`SELECT dados, atualizado_em FROM plano WHERE chave = ${CHAVE}`;

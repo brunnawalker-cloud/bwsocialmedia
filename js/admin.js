@@ -496,10 +496,34 @@
       senha = s; guarda(s);
       const primeira = $('#painel').hidden;
       $('#entrar').hidden = true; $('#painel').hidden = false;
-      if (primeira) mostraAba(location.hash.slice(1), false);
+      if (primeira) { mostraAba(location.hash.slice(1), false); carregaDrive(); }
       else desenha();
     } finally { bt.classList.remove('girando'); }
   }
+
+  // Drive da agência: botão no topo (o link fica salvo no banco, não no código)
+  let driveUrl = null;
+  const pedePlano = (metodo, corpo) => fetch('/api/plano?acao=drive', { method: metodo, cache: 'no-store', headers: { Authorization: 'Bearer ' + encodeURIComponent(senha), 'Content-Type': 'application/json' }, body: corpo ? JSON.stringify(corpo) : undefined });
+  async function carregaDrive() {
+    try { const r = await pedePlano('GET'); if (r.ok) driveUrl = (await r.json()).url; } catch {}
+    desenhaDrive();
+  }
+  function desenhaDrive() {
+    const a = $('#drive-agencia');
+    if (driveUrl) { a.href = driveUrl; a.target = '_blank'; a.textContent = 'Drive da agência ↗'; }
+    else { a.href = '#'; a.removeAttribute('target'); a.textContent = '+ Drive da agência'; }
+    $('#drive-muda').hidden = !driveUrl;
+  }
+  async function mudaDrive() {
+    const u = prompt('Cole o link da pasta do Google Drive da agência (deixe vazio para tirar):', driveUrl || '');
+    if (u === null) return;
+    const r = await pedePlano('PUT', { url: u.trim() });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) return alert(j.erro || 'Não deu para salvar agora. Tenta de novo.');
+    driveUrl = j.url; desenhaDrive();
+  }
+  $('#drive-agencia').addEventListener('click', ev => { if (!driveUrl) { ev.preventDefault(); mudaDrive(); } });
+  $('#drive-muda').addEventListener('click', mudaDrive);
 
   $('#entrar').addEventListener('submit', async e => {
     e.preventDefault();

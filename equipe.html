@@ -61,8 +61,44 @@
 
       <!-- QUADRO -->
       <section class="ad-bloco" data-aba="quadro" aria-labelledby="b-quadro">
-        <div class="ad-bloco-cab"><h2 id="b-quadro">Quadro</h2><p class="meta">Arraste o cartão para a etapa certa, ou abra e escolha</p></div>
+        <div class="ad-bloco-cab"><h2 id="b-quadro">Quadro geral</h2><p class="meta">Arraste o cartão para o status certo, ou abra e escolha</p></div>
+        <div class="eq-drive" id="q-drive" hidden></div>
+        <div class="eq-vistas" id="vistas" role="tablist" aria-label="Filtrar o quadro"></div>
         <div class="eq-quadro" id="quadro"></div>
+      </section>
+
+      <!-- PENDÊNCIAS -->
+      <section class="ad-bloco" data-aba="pendencias" aria-labelledby="b-pend" hidden>
+        <div class="ad-bloco-cab"><h2 id="b-pend">Pendências da semana</h2><p class="meta" id="pend-semana"></p></div>
+        <div class="eq-pend-acoes">
+          <button type="button" class="btn btn-laranja btn-sem-seta" id="pend-nova">+ Pendência</button>
+          <button type="button" class="ad-botao" id="pend-msgs" aria-expanded="false">Atualizar com mensagem, print ou áudio</button>
+          <button type="button" class="ad-botao" id="pend-copia">Copiar para o WhatsApp</button>
+          <button type="button" class="ad-botao" id="pend-baixa">Baixar a lista</button>
+        </div>
+        <div data-org-slot="pendencias"></div>
+        <article class="ad-card eq-eqp">
+          <div class="eq-eqp-cab"><p class="ad-rotulo">Pendências da equipe</p><button type="button" class="ad-botao" id="eqp-config">Quem faz o quê</button></div>
+          <p class="ad-nota">Sai sozinho do cronograma: cada conteúdo vai para quem faz aquele formato (ou para quem está como responsável), com prazo até a data do post.</p>
+          <div class="eq-eqp-cols" id="eqp"></div>
+        </article>
+        <article class="ad-card eq-eqp" id="rend-card" hidden>
+          <div class="eq-eqp-cab"><p class="ad-rotulo">Rendimento da equipe</p>
+            <div class="eq-rend-mes"><button type="button" class="ad-botao" id="rend-ant" aria-label="Mês anterior">‹</button><b id="rend-mes"></b><button type="button" class="ad-botao" id="rend-prox" aria-label="Próximo mês">›</button></div></div>
+          <p class="ad-nota">Os números saem sozinhos do quadro: o que era de cada uma no mês, quanto foi entregue (mandado para aprovação) até a data do post e quantos voltaram com ajuste. A nota de 0 a 10 é sua, e só você vê.</p>
+          <div class="eq-eqp-cols" id="rend"></div>
+        </article>
+        <div class="eq-pend-grade">
+          <article class="ad-card">
+            <p class="ad-rotulo">Tarefas</p>
+            <div id="pend-tarefas"></div>
+          </article>
+          <article class="ad-card">
+            <p class="ad-rotulo">Conteúdos da semana</p>
+            <p class="ad-nota">Cada tique passa o conteúdo para o próximo passo.</p>
+            <div id="pend-conteudos"></div>
+          </article>
+        </div>
       </section>
 
       <!-- CALENDÁRIO -->
@@ -82,23 +118,70 @@
 
       <!-- CRONOGRAMAS -->
       <section class="ad-bloco" data-aba="cronogramas" aria-labelledby="b-crono" hidden>
-        <div class="ad-bloco-cab"><h2 id="b-crono">Cronogramas</h2><p class="meta">Suba o PDF do mês e o calendário se monta sozinho</p></div>
+        <div class="ad-bloco-cab"><h2 id="b-crono">Cronogramas</h2><p class="meta">PDF, print ou digitado: confira e o quadro e o calendário se montam sozinhos</p></div>
         <article class="ad-card">
           <p class="ad-rotulo">Trazer um cronograma</p>
-          <form class="eq-form" id="crono-form">
-            <label class="campo"><span>Cliente</span><select id="crono-cliente" required></select></label>
-            <label class="campo"><span>PDF do cronograma</span><input type="file" id="crono-pdf" accept="application/pdf,.pdf" required></label>
+          <form class="eq-form" id="crono-form" onsubmit="return false">
+            <label class="campo"><span>De quem é</span><select id="crono-cliente" required></select></label>
+            <div class="eq-vistas eq-modos" id="crono-modos" role="tablist" aria-label="Como vai mandar">
+              <button type="button" role="tab" data-modo="pdf" aria-selected="true">PDF</button>
+              <button type="button" role="tab" data-modo="imagem" aria-selected="false">Print (imagem)</button>
+              <button type="button" role="tab" data-modo="texto" aria-selected="false">Digitar</button>
+            </div>
+            <div data-modo-painel="pdf"><label class="campo"><span>PDF do cronograma</span><input type="file" id="crono-pdf" accept="application/pdf,.pdf"></label></div>
+            <div data-modo-painel="imagem" hidden>
+              <label class="campo"><span>Print do cronograma (pode escolher mais de um)</span><input type="file" id="crono-img" accept="image/*" multiple></label>
+              <p class="ad-nota">Print nítido e sem cortar as datas lê melhor. A leitura acontece no seu aparelho.</p>
+            </div>
+            <div data-modo-painel="texto" hidden>
+              <label class="campo"><span>Escreva ou cole, um conteúdo por linha</span><textarea id="crono-texto" rows="8" maxlength="20000" placeholder="12/01 Reels - 3 dicas de skincare 18h&#10;seg 13/01 Carrossel: antes e depois&#10;14 de janeiro - Bastidores da clínica&#10;- Vídeo depoimento (sem data ainda)"></textarea></label>
+              <button type="button" class="ad-botao" id="crono-ler">Ler o texto</button>
+            </div>
             <p class="ad-nota" id="crono-status" role="status"></p>
+            <p class="eq-erro-caixa" id="crono-falha" role="alert" hidden></p>
           </form>
           <div id="crono-previa" hidden>
-            <div class="eq-previa"><table><thead><tr><th><input type="checkbox" id="crono-todos" checked aria-label="Marcar todos"></th><th>Data</th><th>Formato</th><th>Título</th><th>Roteiro</th></tr></thead><tbody id="crono-linhas"></tbody></table></div>
+            <p class="ad-nota">Dá para corrigir tudo aqui antes de salvar. Data em branco entra como <b>data a confirmar</b>.</p>
+            <div class="eq-previa eq-previa-edita"><table><thead><tr><th><input type="checkbox" id="crono-todos" checked aria-label="Marcar todos"></th><th>Data</th><th>Hora</th><th>Formato</th><th>Título</th><th>Roteiro / observação</th></tr></thead><tbody id="crono-linhas"></tbody></table></div>
+            <button type="button" class="link" id="crono-linha" style="margin-top:.6rem">+ Acrescentar linha</button>
+            <p class="ad-nota" id="crono-resumo"></p>
             <p class="ad-erro" id="crono-erro" role="alert"></p>
-            <div class="ct-editor-botoes" style="margin-top:1rem;display:flex;gap:.8rem;align-items:center;justify-content:flex-end">
+            <div class="ct-editor-botoes" style="margin-top:1rem;display:flex;flex-wrap:wrap;gap:.8rem;align-items:center;justify-content:flex-end">
               <button type="button" class="link" id="crono-cancela">Cancelar</button>
-              <button type="button" class="btn btn-laranja btn-sem-seta" id="crono-importa">Trazer para o calendário</button>
+              <button type="button" class="btn btn-laranja btn-sem-seta" id="crono-importa">Criar no quadro e no calendário</button>
             </div>
           </div>
         </article>
+
+      <!-- ORGANIZADOR: mandar tudo junto -->
+      <div data-org-slot="cronogramas" data-org-casa>
+        <article class="ad-card eq-org" id="org">
+          <p class="ad-rotulo" id="org-titulo">Mandar tudo junto: texto, print e áudio</p>
+          <p class="ad-nota" id="org-nota">Cole mensagens, mande prints ou fale. Eu separo o que é conteúdo (vai para o quadro e o calendário do cliente certo) e o que é pendência (vai para o checklist). Você confere antes de salvar.</p>
+          <label class="campo"><span>Mensagens, lista ou anotações</span><textarea id="org-texto" rows="7" maxlength="30000" placeholder="Café Aroma: reels de bastidores 12/01 18h&#10;Clínica Sorriso - carrossel antes e depois seg 13/01&#10;mandar orçamento pra Clínica até sexta&#10;✅ cobrar fotos da equipe"></textarea></label>
+          <div class="eq-org-botoes">
+            <label class="ad-botao eq-org-arq">Mandar print<input type="file" id="org-img" accept="image/*" multiple></label>
+            <button type="button" class="ad-botao" id="org-fala" aria-pressed="false">Gravar áudio</button>
+            <span class="eq-org-dica" id="org-dica">Áudio do WhatsApp: segure o áudio, toque em "Transcrever" e cole o texto aqui.</span>
+          </div>
+          <p class="ad-nota" id="org-status" role="status"></p>
+          <p class="eq-erro-caixa" id="org-falha" role="alert" hidden></p>
+          <div class="eq-org-botoes eq-org-fim">
+            <button type="button" class="link" id="org-limpa">Limpar</button>
+            <button type="button" class="btn btn-laranja btn-sem-seta" id="org-ler">Organizar</button>
+          </div>
+          <div id="org-previa" hidden>
+            <p class="ad-nota">Confira: mude o tipo, o quadro, a data ou o texto. Tire o tique do que não quer salvar.</p>
+            <div class="eq-previa eq-previa-edita"><table><thead><tr><th><input type="checkbox" id="org-todos" checked aria-label="Marcar todos"></th><th>Tipo</th><th>Quadro</th><th>Data</th><th>Hora</th><th>Formato</th><th>Texto</th></tr></thead><tbody id="org-linhas"></tbody></table></div>
+            <button type="button" class="link" id="org-linha" style="margin-top:.6rem">+ Acrescentar linha</button>
+            <p class="ad-nota" id="org-resumo"></p>
+            <p class="ad-erro" id="org-erro" role="alert"></p>
+            <div class="eq-org-botoes eq-org-fim">
+              <button type="button" class="btn btn-laranja btn-sem-seta" id="org-salva">Salvar tudo</button>
+            </div>
+          </div>
+        </article>
+      </div>
       </section>
 
       <!-- CLIENTES -->
@@ -120,12 +203,22 @@
           </article>
         </div>
       </section>
+
+      <!-- CHAMADOS (só a Brunna) -->
+      <section class="ad-bloco" data-aba="chamados" aria-labelledby="b-cham" hidden>
+        <div class="ad-bloco-cab"><h2 id="b-cham">Chamados</h2><p class="meta">Pedidos de ajuda do botão "Preciso de ajuda"</p></div>
+        <div class="eq-vistas" id="chamados-filtro" role="tablist" aria-label="Chamados"></div>
+        <div class="eq-chamados" id="chamados"></div>
+      </section>
     </div>
   </main>
 
   <nav class="ad-ilha" aria-label="Partes do painel da equipe">
     <a href="#quadro" data-aba="quadro" aria-current="page">
       <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="10" y="4" width="5" height="11" rx="1.5"/><rect x="17" y="4" width="4" height="7" rx="1.5"/></svg><span>Quadro</span>
+    </a>
+    <a href="#pendencias" data-aba="pendencias">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4" width="17" height="17" rx="3"/><path d="m8 12 2.5 2.5L16 9"/></svg><span>Pendências</span><b class="ad-ilha-num" id="ilha-pend" hidden>0</b>
     </a>
     <a href="#calendario" data-aba="calendario">
       <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>Calendário</span>
@@ -135,6 +228,9 @@
     </a>
     <a href="#clientes" data-aba="clientes">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6.5 6.5 0 0 1 3.5 6"/></svg><span>Clientes</span>
+    </a>
+    <a href="#chamados" data-aba="chamados" id="ir-chamados" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.6v.6M12 17.2v.1"/></svg><span>Chamados</span><b class="ad-ilha-num" id="ilha-chamados" hidden>0</b>
     </a>
     <a href="/admin" class="ad-ilha-sai" id="ir-admin" hidden>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Painel</span>
@@ -165,6 +261,16 @@
         <label class="campo todo"><span>Roteiro</span><textarea name="roteiro" class="alto" maxlength="8000"></textarea></label>
         <label class="campo todo"><span>Legenda</span><textarea name="legenda" maxlength="4000"></textarea></label>
         <label class="campo todo"><span>Gravação e arte</span><textarea name="gravacao" maxlength="3000"></textarea></label>
+      </div>
+      <div class="eq-links-box">
+        <p class="ad-rotulo">Links (Drive, arte, referência)</p>
+        <ul class="eq-links-lista" id="f-links"></ul>
+        <div class="eq-link-add">
+          <select id="f-link-tipo" aria-label="Tipo do link"><option value="drive">Drive</option><option value="arte">Arte</option><option value="referencia">Referência</option><option value="outro">Outro</option></select>
+          <input id="f-link-url" type="url" maxlength="600" placeholder="https://..." aria-label="Endereço do link">
+          <input id="f-link-nome" maxlength="80" placeholder="Nome (opcional)" aria-label="Nome do link">
+          <button type="button" class="ad-botao" id="f-link-add">Adicionar</button>
+        </div>
       </div>
       <div>
         <p class="ad-rotulo">Histórico</p>
@@ -205,7 +311,37 @@
       <label class="campo"><span>Ajuste</span><textarea id="a-texto" maxlength="1500" rows="5" required style="min-height:130px;padding:.8rem;border-radius:10px;border:1px solid var(--borda-forte);background:#fff;font-size:1rem"></textarea></label>
       <p class="ad-erro" id="a-erro" role="alert"></p>
     </div>
-    <div class="eq-ficha-pe"><span style="flex:1"></span><button type="submit" class="btn btn-laranja btn-sem-seta">Voltar para a equipe</button></div>
+    <div class="eq-ficha-pe"><span style="flex:1"></span><button type="submit" class="btn btn-laranja btn-sem-seta">Mandar para Ajuste</button></div>
+  </form>
+</dialog>
+
+<!-- pendência: nova ou editar -->
+<dialog class="eq-ficha" id="pend-dlg" aria-labelledby="pd-tit" style="width:min(520px,calc(100% - 24px))">
+  <form id="pend-form" novalidate>
+    <div class="eq-ficha-cab"><h3 id="pd-tit" style="flex:1;font-size:1.7rem">Nova pendência</h3><button type="button" class="eq-fechar" data-fecha aria-label="Fechar">×</button></div>
+    <div class="eq-ficha-corpo">
+      <div class="eq-campos" style="grid-template-columns:1fr 1fr">
+        <label class="campo todo"><span>O que precisa ser feito</span><textarea name="texto" maxlength="500" rows="3" required style="min-height:90px;padding:.8rem;border-radius:10px;border:1px solid var(--borda-forte);background:#fff;font-size:1rem"></textarea></label>
+        <label class="campo todo"><span>De quem</span><select name="cliente_id" id="pd-cliente"></select></label>
+        <label class="campo"><span>Prazo</span><input type="date" name="prazo"></label>
+        <label class="campo"><span>Quem faz</span><select name="responsavel" id="pd-resp"></select></label>
+      </div>
+      <p class="ad-erro" id="pd-erro" role="alert"></p>
+    </div>
+    <div class="eq-ficha-pe"><button type="button" class="eq-excluir" id="pd-excluir" hidden>Excluir</button><span style="flex:1"></span><button type="submit" class="btn btn-laranja btn-sem-seta">Salvar</button></div>
+  </form>
+</dialog>
+
+<!-- quem faz o quê: WhatsApp e formatos de cada pessoa -->
+<dialog class="eq-ficha" id="quem-faz" aria-labelledby="qf-tit" style="width:min(560px,calc(100% - 24px))">
+  <form id="qf-form" novalidate>
+    <div class="eq-ficha-cab"><h3 id="qf-tit" style="flex:1;font-size:1.7rem">Quem faz o quê</h3><button type="button" class="eq-fechar" data-fecha aria-label="Fechar">×</button></div>
+    <div class="eq-ficha-corpo">
+      <p class="ad-nota">Marque os formatos de cada pessoa. Os conteúdos desses formatos viram pendência dela, com prazo até a data do post. O WhatsApp é para o botão de cobrança (só você vê).</p>
+      <div id="qf-lista"></div>
+      <p class="ad-erro" id="qf-erro" role="alert"></p>
+    </div>
+    <div class="eq-ficha-pe"><span style="flex:1"></span><button type="submit" class="btn btn-laranja btn-sem-seta">Salvar</button></div>
   </form>
 </dialog>
 
@@ -227,5 +363,6 @@
 <script src="/js/painel-base.js"></script>
 <script src="/js/cronograma-pdf.js"></script>
 <script src="/js/equipe.js"></script>
+<script src="/js/ajuda.js"></script>
 </body>
 </html>

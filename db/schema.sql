@@ -80,3 +80,45 @@ CREATE TABLE IF NOT EXISTS conteudos (
   historico jsonb NOT NULL DEFAULT '[]', criado_em timestamptz NOT NULL DEFAULT now(), atualizado_em timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS conteudos_cliente_data ON conteudos (cliente_id, data);
+
+-- QUADROS NOVOS (dez/2026): status Pendente → Em produção → Em aprovação → Ajuste → Aprovado → Programado
+-- cliente_id vazio = conteúdo da própria Brunna (quadro "Brunna")
+ALTER TABLE conteudos ALTER COLUMN cliente_id DROP NOT NULL;
+-- em aprovação: com_cliente = false está com a Brunna; true está no link do cliente
+ALTER TABLE conteudos ADD COLUMN IF NOT EXISTS com_cliente boolean NOT NULL DEFAULT false;
+-- quem pediu o ajuste (nome da pessoa ou "cliente")
+ALTER TABLE conteudos ADD COLUMN IF NOT EXISTS ajuste_por text;
+-- links do conteúdo: [{ tipo: drive | arte | referencia | outro, url, nome }]
+ALTER TABLE conteudos ADD COLUMN IF NOT EXISTS links jsonb NOT NULL DEFAULT '[]';
+-- converte os status antigos (nada é apagado)
+UPDATE conteudos SET etapa = 'aprovacao', com_cliente = true WHERE etapa = 'cliente';
+UPDATE conteudos SET etapa = 'aprovacao', com_cliente = false WHERE etapa = 'interna';
+UPDATE conteudos SET etapa = CASE WHEN ajuste IS NOT NULL THEN 'ajuste' ELSE 'producao' END WHERE etapa = 'fazendo';
+UPDATE conteudos SET etapa = 'programado' WHERE etapa = 'postado';
+
+-- SUPORTE: botão "Preciso de ajuda" de todas as telas do sistema
+CREATE TABLE IF NOT EXISTS chamados (
+  id serial PRIMARY KEY, texto text NOT NULL, tela text, usuario text, papel text, aparelho text,
+  resolvido boolean NOT NULL DEFAULT false, resolvido_em timestamptz, criado_em timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS chamados_abertos ON chamados (resolvido, criado_em DESC);
+
+-- PENDÊNCIAS (aba Pendências do /equipe): checklist de tarefas soltas; os conteúdos da semana entram junto na tela
+CREATE TABLE IF NOT EXISTS pendencias (
+  id serial PRIMARY KEY, texto text NOT NULL, cliente_id int REFERENCES clientes(id) ON DELETE SET NULL,
+  responsavel text, prazo date, feito boolean NOT NULL DEFAULT false, feito_por text, feito_em timestamptz,
+  origem text NOT NULL DEFAULT 'manual', criado_por text, criado_em timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS pendencias_abertas ON pendencias (feito, prazo);
+
+-- EQUIPE: WhatsApp (para a cobrança) e formatos que cada pessoa faz (video, carrossel, estatico, stories)
+ALTER TABLE equipe_pessoas ADD COLUMN IF NOT EXISTS telefone text;
+ALTER TABLE equipe_pessoas ADD COLUMN IF NOT EXISTS formatos jsonb NOT NULL DEFAULT '[]';
+
+-- Drive de cada cliente (botão no quadro dele). O da agência fica em plano (chave 'drive_agencia').
+ALTER TABLE clientes ADD COLUMN IF NOT EXISTS drive_url text;
+-- RENDIMENTO DA EQUIPE: nota de 0 a 10 que a Brunna dá para cada pessoa no mês (mes = 'AAAA-MM'), com observação
+CREATE TABLE IF NOT EXISTS equipe_pontos (
+  pessoa_id int NOT NULL REFERENCES equipe_pessoas(id) ON DELETE CASCADE, mes text NOT NULL,
+  pontos numeric(3,1), nota text, atualizado_em timestamptz NOT NULL DEFAULT now(), PRIMARY KEY (pessoa_id, mes)
+);

@@ -26,6 +26,7 @@
       ? `<iframe class="ap-player" src="https://drive.google.com/file/d/${esc(d)}/preview" allow="autoplay; fullscreen" allowfullscreen loading="lazy" title="Vídeo: ${esc(i.titulo)}"></iframe>
          <a class="ap-abrir" href="${esc(i.video_url)}" target="_blank" rel="noopener noreferrer">Não abriu? Assistir no Drive</a>`
       : i.video_url ? `<a class="ap-video" href="${esc(i.video_url)}" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>Assistir</a>` : '';
+    const artes = (i.links || []).filter(l => l.url !== i.video_url).map(l => `<a class="ap-abrir ap-link" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.nome || (l.tipo === 'arte' ? 'Ver a arte' : 'Abrir no Drive'))} ↗</a>`).join('');
     const texto = (rot, t, abre) => t ? `<div class="ap-texto${!abre && t.length > 260 ? ' curto' : ''}"><b>${rot}</b><p>${esc(t)}</p>${!abre && t.length > 260 ? '<button type="button" class="ap-mais">ver tudo</button>' : ''}</div>` : '';
     const status = !r ? '' : r.acao === 'aprovar'
       ? '<p class="ap-status ok">Aprovado ✓</p>'
@@ -34,6 +35,7 @@
       <div class="ap-topo">${i.formato ? `<span class="ap-selo">${esc(i.formato)}</span>` : ''}<span>${esc(quando(i.data, i.hora))}</span></div>
       <h2>${esc(i.titulo)}</h2>
       ${midia}
+      ${artes ? `<div class="ap-links">${artes}</div>` : ''}
       ${texto('Legenda', i.legenda)}
       ${!i.video_url ? texto('Roteiro', i.roteiro, true) : ''}
       ${status}
@@ -45,7 +47,7 @@
     $('#ap-barra').hidden = !total;
     $('#ap-barra i').style.width = total ? (feitos / total * 100) + '%' : '0';
     const f = faltam().length;
-    $('#ap-sub').textContent = !total ? 'Tudo em dia por aqui. Quando tiver conteúdo novo, ele aparece neste link.'
+    $('#ap-sub').textContent = !total ? (cal.length ? 'Nada para aprovar agora. Veja abaixo o que vai ao ar em cada dia.' : 'Tudo em dia por aqui. Quando tiver conteúdo novo, ele aparece neste link.')
       : f ? `${f} conteúdo${f === 1 ? '' : 's'} esperando você · toque em Aprovar ou Ajustar` : 'Tudo respondido. Obrigada!';
 
     $('#ap-pontos').innerHTML = total > 1 ? fila.map((id, n) => {
@@ -71,8 +73,60 @@
     const det = $('#ap-feitos');
     det.hidden = !antigos.length;
     det.querySelector('summary').textContent = `Aprovados recentemente (${antigos.length})`;
-    det.querySelector('ul').innerHTML = antigos.map(i => `<li>${esc(i.titulo)}<span>${i.etapa === 'postado' ? 'postado' : 'aprovado'} ✓</span></li>`).join('');
+    det.querySelector('ul').innerHTML = antigos.map(i => `<li>${esc(i.titulo)}<span>${i.etapa === 'programado' ? 'programado' : 'aprovado'} ✓</span></li>`).join('');
   }
+
+  // ——— calendário do mês: só o que vai ao ar em cada dia (sem status nem pendências) ———
+  let cal = [], mesCal = null;
+  const doisDig = n => String(n).padStart(2, '0');
+  const chaveMes = x => `${x.a}-${doisDig(x.m + 1)}`;
+  const hojeCal = () => { const d = new Date(); return `${d.getFullYear()}-${doisDig(d.getMonth() + 1)}-${doisDig(d.getDate())}`; };
+  function poeCal(lista) {
+    cal = (Array.isArray(lista) ? lista : []).filter(c => c && /^\d{4}-\d{2}-\d{2}$/.test(c.data || '')).sort((a, b) => (a.data + (a.hora || '')).localeCompare(b.data + (b.hora || '')));
+    if (!mesCal) {
+      const h = hojeCal(), prox = cal.find(c => c.data >= h.slice(0, 8) + '01');
+      const base = prox && prox.data.slice(0, 7) > h.slice(0, 7) && !cal.some(c => c.data.startsWith(h.slice(0, 7))) ? prox.data : h;
+      mesCal = { a: +base.slice(0, 4), m: +base.slice(5, 7) - 1 };
+    }
+    desenhaCal();
+  }
+  function limitesCal() {
+    const h = hojeCal().slice(0, 7), meses = cal.map(c => c.data.slice(0, 7));
+    return { min: [h, ...meses].sort()[0], max: [h, ...meses].sort().pop() };
+  }
+  function desenhaCal() {
+    const sec = $('#ap-cal'); sec.hidden = !cal.length;
+    if (!cal.length) return;
+    const pre = chaveMes(mesCal), hoje = hojeCal(), { min, max } = limitesCal();
+    const doMes = cal.filter(c => c.data.startsWith(pre)), porDia = {};
+    doMes.forEach(c => { (porDia[c.data] = porDia[c.data] || []).push(c); });
+    $('#ap-cal-mes').textContent = new Date(mesCal.a, mesCal.m, 15).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }).replace(/^./, l => l.toUpperCase());
+    $('#ap-cal-ant').disabled = pre <= min; $('#ap-cal-prox').disabled = pre >= max;
+    const vazio = new Date(mesCal.a, mesCal.m, 1).getDay(), dias = new Date(mesCal.a, mesCal.m + 1, 0).getDate();
+    let g = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'].map(d => `<span>${d}</span>`).join('') + '<button type="button" disabled></button>'.repeat(vazio);
+    for (let d = 1; d <= dias; d++) {
+      const k = `${pre}-${doisDig(d)}`, n = (porDia[k] || []).length;
+      g += `<button type="button" class="${n ? 'tem' : ''}${k === hoje ? ' hoje' : ''}" ${n ? `data-dia="${k}"` : 'tabindex="-1"'}>${d}${n ? `<i>${'<b></b>'.repeat(Math.min(n, 3))}</i>` : ''}</button>`;
+    }
+    $('#ap-cal-grade').innerHTML = g;
+    $('#ap-cal-lista').innerHTML = Object.entries(porDia).map(([k, itens]) => {
+      const d = new Date(k + 'T12:00:00');
+      return `<li id="dia-${k}" class="${k < hoje ? 'passou' : ''}"><time datetime="${k}">${d.toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', '')}<b>${d.getDate()}</b></time><div>${itens.map(i =>
+        `<p>${i.formato ? `<span class="ap-selo">${esc(i.formato)}</span>` : ''}<span>${esc(i.titulo)}</span>${i.hora ? `<small>${esc(i.hora)}</small>` : ''}</p>`).join('')}</div></li>`;
+    }).join('') || '<li class="ap-cal-vazio" style="display:block">Nada no calendário deste mês ainda.</li>';
+  }
+  $('#ap-cal-ant').addEventListener('click', () => { mesCal = mesCal.m ? { a: mesCal.a, m: mesCal.m - 1 } : { a: mesCal.a - 1, m: 11 }; desenhaCal(); });
+  $('#ap-cal-prox').addEventListener('click', () => { mesCal = mesCal.m === 11 ? { a: mesCal.a + 1, m: 0 } : { a: mesCal.a, m: mesCal.m + 1 }; desenhaCal(); });
+  $('#ap-cal-grade').addEventListener('click', ev => {
+    const b = ev.target.closest('[data-dia]'); if (!b) return;
+    const li = document.getElementById('dia-' + b.dataset.dia); if (!li) return;
+    li.scrollIntoView({ behavior: 'smooth', block: 'center' }); li.classList.remove('pisca'); void li.offsetWidth; li.classList.add('pisca');
+  });
+  // volta para a página: pega o calendário de novo (a equipe pode ter mudado)
+  document.addEventListener('visibilitychange', async () => {
+    if (document.hidden || previa || !codigo) return;
+    try { const r = await fetch('/api/aprovar?c=' + encodeURIComponent(codigo), { cache: 'no-store' }); if (r.ok) poeCal((await r.json()).calendario); } catch {}
+  });
 
   function vai(n) { revendo = !faltam().length; pos = Math.max(0, Math.min(fila.length - 1, n)); desenha(); scrollTo({ top: 0, behavior: 'smooth' }); }
   function proximo() {
@@ -149,8 +203,8 @@
   function comeca(j) {
     $('#ap-titulo').textContent = `Oi, ${j.cliente}!`;
     itens = j.itens || [];
-    fila = itens.filter(i => i.etapa === 'cliente').map(i => i.id);
-    pos = 0; desenha();
+    fila = itens.filter(i => i.etapa === 'aprovacao').map(i => i.id);
+    pos = 0; poeCal(j.calendario); desenha();
   }
 
   (async () => {
