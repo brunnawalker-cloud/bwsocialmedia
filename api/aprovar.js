@@ -22,7 +22,7 @@ export default async function handler(req, res) {
 
   if (req.method === 'GET') {
     const itens = await sql`
-      SELECT id, to_char(data, 'YYYY-MM-DD') AS data, hora, formato, titulo, legenda, roteiro, video_url,
+      SELECT id, to_char(data, 'YYYY-MM-DD') AS data, hora, formato, modelo, intencao, titulo, legenda, roteiro, gravacao, video_url,
              (SELECT coalesce(jsonb_agg(l), '[]') FROM jsonb_array_elements(links) l WHERE l->>'tipo' IN ('arte', 'drive')) AS links,
              etapa, CASE WHEN etapa IN ('pendente', 'producao') THEN 'roteiro' ELSE 'final' END AS fase, roteiro_ok IS NOT NULL AS roteiro_ok
       FROM conteudos WHERE cliente_id = ${cliente.id}
