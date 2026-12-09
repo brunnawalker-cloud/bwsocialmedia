@@ -125,3 +125,7 @@ CREATE TABLE IF NOT EXISTS equipe_pontos (
 
 -- aprovação do mês: o cliente aprova o roteiro pelo link antes da produção (o card continua na etapa dele)
 ALTER TABLE conteudos ADD COLUMN IF NOT EXISTS roteiro_ok timestamptz;
+-- o cliente pode mudar a resposta no link: guarda em que etapa o card estava antes do ajuste pedido por ele
+ALTER TABLE conteudos ADD COLUMN IF NOT EXISTS etapa_antes text;
+-- sem aprovação da Brunna nos quadros dos clientes: o que estava "Em aprovação · com a Brunna" vai para o cliente
+UPDATE conteudos SET com_cliente = true WHERE etapa = 'aprovacao' AND cliente_id IS NOT NULL AND NOT com_cliente;
