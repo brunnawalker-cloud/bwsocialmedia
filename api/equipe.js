@@ -45,11 +45,11 @@ function campos(b) {
 }
 
 // Regras de quem muda o status. A Brunna pode tudo; no quadro da Brunna (sem cliente) a equipe também pode tudo.
-// Nos quadros dos clientes, mandar para o cliente e aprovar é com a Brunna (ou com o cliente pelo link).
+// Nos quadros dos clientes não tem mais aprovação da Brunna: "Em aprovação" é sempre com o cliente, pelo link.
+// Aprovar (sem o cliente) e voltar conteúdo aprovado continua com a Brunna.
 function bloqueio(papel, atual, nova, comCliente) {
   if (papel === 'dona' || atual.cliente_id === null) return null;
   if (atual.etapa === 'aprovacao' && atual.com_cliente) return 'Esse conteúdo está com o cliente. Só a Brunna mexe agora.';
-  if (comCliente) return 'Mandar para o cliente é com a Brunna.';
   if (nova === 'aprovado') return 'Aprovar é com a Brunna ou com o cliente pelo link.';
   if (nova === 'programado' && atual.etapa !== 'aprovado') return 'Só dá para programar depois de aprovado.';
   if (['aprovado', 'programado'].includes(atual.etapa) && nova !== 'programado') return 'Depois de aprovado, só a Brunna volta o conteúdo.';
@@ -244,7 +244,7 @@ export default async function handler(req, res) {
       if (!atual) return res.status(404).json({ erro: 'Conteúdo não encontrado.' });
       const c = campos(b), por = quem(b.por), eventos = [];
       const nova = b.etapa || atual.etapa;
-      const comCliente = nova === 'aprovacao' && b.com_cliente === true && atual.cliente_id !== null;
+      const comCliente = nova === 'aprovacao' && atual.cliente_id !== null;
       const mudou = nova !== atual.etapa || (nova === 'aprovacao' && 'com_cliente' in b && comCliente !== atual.com_cliente);
       if (mudou) {
         if (!ETAPAS[nova]) return res.status(400).json({ erro: 'Status desconhecido.' });
@@ -252,7 +252,7 @@ export default async function handler(req, res) {
         if (erro) return res.status(403).json({ erro });
         c.etapa = nova; c.com_cliente = comCliente;
         if (['aprovacao', 'aprovado', 'programado'].includes(nova) && !('ajuste' in b)) { c.ajuste = null; c.ajuste_por = null; }
-        const nome = e => ETAPAS[e] + (e === 'aprovacao' ? (e === nova ? (comCliente ? ' (com o cliente)' : ' (com a Brunna)') : '') : '');
+        const nome = e => ETAPAS[e] + (e === 'aprovacao' ? (e === nova && comCliente ? ' (com o cliente)' : '') : '');
         eventos.push(`${ETAPAS[atual.etapa]} → ${nome(nova)}`);
       } else if (b.etapa && papel !== 'dona' && atual.cliente_id !== null && atual.etapa === 'aprovacao' && atual.com_cliente) {
         return res.status(403).json({ erro: 'Esse conteúdo está com o cliente. Só a Brunna mexe agora.' });

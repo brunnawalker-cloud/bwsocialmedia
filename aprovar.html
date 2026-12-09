@@ -18,7 +18,7 @@
   body{background:#FBF7EE}
   .ap{max-width:520px;margin:0 auto;padding:1.4rem 16px calc(7.5rem + env(safe-area-inset-bottom));display:grid;gap:1rem}
   .ap-previa{position:sticky;top:0;z-index:5;margin:-1.4rem -16px 0;padding:.5rem 1rem;background:#3D0E18;color:#FBF7EE;font-size:.8rem;text-align:center;letter-spacing:.04em}
-  .ap-cab{display:grid;gap:.35rem;text-align:center}
+  .ap-cab{display:grid;gap:.35rem;text-align:center;position:relative}
   .ap-cab .logo-img{width:64px;margin:0 auto .2rem;color:var(--off)}
   .ap-cab h1{font-size:clamp(2rem,8vw,2.6rem);line-height:1.05}
   .ap-cab p{color:var(--tinta-2);font-size:.98rem}
@@ -130,12 +130,24 @@
   .ap-leg{font-size:.93rem;line-height:1.55;margin:.2rem 0 0}
   .ap-leg mark{background:#F7D3DC;color:inherit;padding:.05em .15em;border-radius:2px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
   .ap-leg i{color:#7A5A60}
+  .ap-mudar{justify-self:start;margin-top:.2rem;border:1.5px solid var(--borda-forte);background:#fff;color:var(--tinta);border-radius:99px;padding:.6rem 1rem;font:600 .9rem var(--f-rotulo);cursor:pointer}
+  .ap-fim .ap-mudar{justify-self:center;margin-top:.6rem}
+  .ap-vercal{justify-self:center;margin-top:.4rem;color:var(--tinta-2)}
+  .ap-cal-post{display:flex;flex-wrap:wrap;gap:.25rem .45rem;align-items:baseline;width:100%;text-align:left;font:inherit;font-size:.95rem;line-height:1.35;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+  .ap-cal-post + .ap-cal-post,.ap-cal-lista p + .ap-cal-post,.ap-cal-post + p{margin-top:.45rem}
+  .ap-ler{flex-basis:100%;font-style:normal;font:600 .78rem var(--f-rotulo);letter-spacing:.06em;color:var(--off);text-decoration:underline;text-underline-offset:3px}
+  .ap-ler.ok{color:#1F5F3A}.ap-ler.aj{color:#7A1520}
+  .ap-atualiza{position:absolute;top:0;left:0;z-index:3;display:flex;align-items:center;gap:.35rem;border:1px solid var(--borda-forte);background:#fff;color:var(--tinta);border-radius:99px;padding:.45rem .8rem;font:600 .78rem var(--f-rotulo);cursor:pointer}
+  .ap-atualiza svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+  .ap-atualiza.gira svg{animation:gira .8s linear infinite}
+  @keyframes gira{to{transform:rotate(360deg)}}
   .ap-sec{font-size:clamp(1.6rem,6vw,2rem);text-align:center;margin-top:.8rem;scroll-margin-top:12px}
   .ap-selo.ap-rot{background:#3D0E18;color:#FBF7EE}
   .ap-cal-lista time{display:grid;text-align:center;line-height:1.05;font:600 .7rem var(--f-rotulo);letter-spacing:.1em;text-transform:uppercase;color:var(--tinta-2)}
   .ap-cal-lista time b{font-family:var(--f-display);font-weight:500;font-size:1.6rem;letter-spacing:0;color:var(--tinta)}
   .ap-cal-lista p{display:flex;flex-wrap:wrap;gap:.25rem .45rem;align-items:baseline;font-size:.95rem;line-height:1.35}
   .ap-cal-lista p + p{margin-top:.35rem}
+  .ap-cal-post small{color:var(--tinta-2);font-size:.8rem}
   .ap-cal-lista p small{color:var(--tinta-2);font-size:.8rem}
   .ap-cal-vazio{text-align:center;color:var(--tinta-2);font-size:.9rem;padding:.4rem 0}
 </style>
@@ -144,6 +156,7 @@
 <main class="ap" id="ap">
   <p class="ap-previa" id="ap-previa" hidden>Prévia · é assim que o cliente vê. Nada aqui é enviado.</p>
   <header class="ap-cab">
+    <button type="button" class="ap-atualiza" id="ap-atualiza" aria-label="Atualizar a página"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>Atualizar</button>
     <span class="logo-img" aria-hidden="true"></span>
     <h1 id="ap-titulo">Aprovação de conteúdo</h1>
     <p id="ap-sub">Carregando…</p>
@@ -155,7 +168,7 @@
       <h2 id="ap-cal-tit"><small>Calendário de posts</small><span id="ap-cal-mes"></span></h2>
       <button type="button" id="ap-cal-prox" aria-label="Próximo mês">›</button>
     </div>
-    <p class="ap-cal-nota">O que vai ao ar em cada dia. Quando a equipe muda o calendário, muda aqui também.</p>
+    <p class="ap-cal-nota">Toque no dia para ler o roteiro e aprovar. Quando a equipe muda o calendário, muda aqui também.</p>
     <div class="ap-cal-grade" id="ap-cal-grade" aria-hidden="true"></div>
     <ol class="ap-cal-lista" id="ap-cal-lista"></ol>
     <button type="button" class="ap-tudo" id="ap-ir" hidden>Agora aprovar post por post ↓</button>
