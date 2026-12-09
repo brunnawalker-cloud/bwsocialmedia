@@ -15,6 +15,7 @@
 
   let itens = [], fila = [], pos = 0, revendo = false;   // revendo: tudo respondido e a pessoa voltou num conteúdo
   const resp = {};              // id → { acao, nota }
+  const antes = {};             // id → resposta anterior, enquanto ela está mudando
   const atual = () => itens.find(i => i.id === fila[pos]);
   const faltam = () => fila.filter(id => !resp[id]);
 
@@ -59,9 +60,10 @@
     const roteiro = !i.video_url && linhas.length ? `<div class="ap-rot"><p class="ap-rotulo">Roteiro</p>${linhas.map((l, k) =>
       `<p class="${k === 0 && /^["“'‘]|^Gancho\s*:/i.test(l) ? 'gancho' : ''}">${fmt(l)}</p>`).join('')}</div>` : '';
     const leg = legenda || grav ? `<p class="ap-leg">${legenda ? `<b>Legenda:</b> <mark>${fmt(legenda)}</mark>` : ''}${grav ? ` <i>Gravação: ${fmt(grav)}</i>` : ''}</p>` : '';
-    const status = !r ? '' : r.acao === 'aprovar'
-      ? `<p class="ap-status ok">${i.fase === 'roteiro' ? 'Roteiro aprovado ✓' : 'Aprovado ✓'}</p>`
-      : `<p class="ap-status aj">Ajuste enviado para a equipe<small>“${esc(r.nota)}”</small></p>`;
+    const mudar = i.etapa === 'programado' ? '' : '<button type="button" class="ap-mudar" data-mudar>Mudar minha resposta</button>';
+    const status = !r ? (antes[i.id] ? '<button type="button" class="ap-mudar" data-desiste>Deixar como estava</button>' : '') : r.acao === 'aprovar'
+      ? `<p class="ap-status ok">${i.etapa === 'programado' ? 'Aprovado e programado ✓' : i.fase === 'roteiro' ? 'Roteiro aprovado ✓' : 'Aprovado ✓'}</p>${mudar}`
+      : `<p class="ap-status aj">Ajuste enviado para a equipe${r.nota ? `<small>“${esc(r.nota)}”</small>` : ''}</p>${mudar}`;
     return `<article class="ap-item ap-ficha entra" data-id="${i.id}">
       <div class="ap-tags"><span>${tag}</span>${i.data ? `<span>${esc(mesTag(i.data))}</span>` : ''}</div>
       <h2>${esc(i.titulo)}</h2>
@@ -71,6 +73,7 @@
       ${artes ? `<div class="ap-links">${artes}</div>` : ''}
       ${roteiro}${leg}
       ${status}
+      <button type="button" class="ap-tudo ap-vercal" data-cal>↑ Voltar ao calendário</button>
     </article>`;
   }
 
@@ -94,8 +97,9 @@
       const ok = fila.filter(id => resp[id].acao === 'aprovar').length, aj = total - ok;
       $('#ap-palco').innerHTML = `<div class="ap-fim"><span class="ap-check"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
         <h2>Prontinho!</h2>
-        <p>${ok ? `Você aprovou ${ok} conteúdo${ok === 1 ? '' : 's'}` : ''}${ok && aj ? ' e ' : ''}${aj ? `${ok ? 'pediu' : 'Você pediu'} ajuste em ${aj}` : ''}. A equipe já recebeu.</p></div>`;
-    } else $('#ap-palco').innerHTML = cartao(atual()) + (!f ? '<button type="button" class="ap-tudo" data-resumo>Voltar ao resumo</button>' : '');
+        <p>${ok ? `Você aprovou ${ok} conteúdo${ok === 1 ? '' : 's'}` : ''}${ok && aj ? ' e ' : ''}${aj ? `${ok ? 'pediu' : 'Você pediu'} ajuste em ${aj}` : ''}. A equipe já recebeu.</p>
+        <button type="button" class="ap-mudar" data-rever>Rever os posts ou mudar uma resposta</button></div>`;
+    } else $('#ap-palco').innerHTML = cartao(atual()) + (!f ? '<button type="button" class="ap-tudo" data-resumo>Ver o resumo</button>' : '');
 
     const pend = !fim && total && !resp[fila[pos]];
     temAcao = !!pend; $('#ap-acoes').hidden = !(temAcao && vendoPalco);
@@ -144,14 +148,22 @@
     $('#ap-cal-grade').innerHTML = g;
     $('#ap-cal-lista').innerHTML = Object.entries(porDia).map(([k, itens]) => {
       const d = new Date(k + 'T12:00:00');
-      return `<li id="dia-${k}" class="${k < hoje ? 'passou' : ''}"><time datetime="${k}">${d.toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', '')}<b>${d.getDate()}</b></time><div>${itens.map(i =>
-        `<p>${i.formato ? `<span class="ap-selo">${esc(i.formato)}</span>` : ''}<span>${esc(i.titulo)}</span>${i.hora ? `<small>${esc(i.hora)}</small>` : ''}</p>`).join('')}</div></li>`;
+      return `<li id="dia-${k}" class="${k < hoje ? 'passou' : ''}"><time datetime="${k}">${d.toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', '')}<b>${d.getDate()}</b></time><div>${itens.map(i => {
+        const n = fila.indexOf(i.id), r = n >= 0 ? resp[i.id] : null;
+        const ver = n >= 0 ? `<em class="ap-ler ${r ? (r.acao === 'aprovar' ? 'ok' : 'aj') : ''}">${r ? (r.acao === 'aprovar' ? 'Aprovado ✓ · ver' : 'Ajuste pedido · ver') : 'Ler e aprovar →'}</em>` : '';
+        const tag = n >= 0 ? 'button' : 'p';
+        return `<${tag} ${n >= 0 ? `type="button" class="ap-cal-post" data-ir="${n}"` : ''}>${i.formato ? `<span class="ap-selo">${esc(i.formato)}</span>` : ''}<span>${esc(i.titulo)}</span>${i.hora ? `<small>${esc(i.hora)}</small>` : ''}${ver}</${tag}>`;
+      }).join('')}</div></li>`;
     }).join('') || '<li class="ap-cal-vazio" style="display:block">Nada no calendário deste mês ainda.</li>';
   }
   $('#ap-cal-ant').addEventListener('click', () => { mesCal = mesCal.m ? { a: mesCal.a, m: mesCal.m - 1 } : { a: mesCal.a - 1, m: 11 }; desenhaCal(); });
   $('#ap-cal-prox').addEventListener('click', () => { mesCal = mesCal.m === 11 ? { a: mesCal.a + 1, m: 0 } : { a: mesCal.a, m: mesCal.m + 1 }; desenhaCal(); });
+  // tocar no dia abre o roteiro daquele dia (se não tiver nada para ler, só mostra na lista)
+  $('#ap-cal-lista').addEventListener('click', ev => { const b = ev.target.closest('[data-ir]'); if (b) vai(+b.dataset.ir); });
   $('#ap-cal-grade').addEventListener('click', ev => {
     const b = ev.target.closest('[data-dia]'); if (!b) return;
+    const n = fila.findIndex(id => (itens.find(i => i.id === id) || {}).data === b.dataset.dia);
+    if (n >= 0) return vai(n);
     const li = document.getElementById('dia-' + b.dataset.dia); if (!li) return;
     li.scrollIntoView({ behavior: 'smooth', block: 'center' }); li.classList.remove('pisca'); void li.offsetWidth; li.classList.add('pisca');
   });
@@ -167,7 +179,7 @@
   else vendoPalco = true;
   const irAprovar = () => $('#ap-aprovar').scrollIntoView({ behavior: 'smooth', block: 'start' });
   $('#ap-ir').addEventListener('click', irAprovar);
-  function vai(n) { revendo = !faltam().length; pos = Math.max(0, Math.min(fila.length - 1, n)); desenha(); irAprovar(); }
+  function vai(n) { revendo = !faltam().length; pos = Math.max(0, Math.min(fila.length - 1, n)); desenha(); desenhaCal(); irAprovar(); }
   function proximo() {
     const f = faltam(); if (!f.length) { revendo = false; return desenha(); }
     const depois = fila.slice(pos + 1).find(id => !resp[id]) ?? f[0];
@@ -185,7 +197,7 @@
     $$('#ap-acoes button, #ap-form button').forEach(b => { b.disabled = true; });
     try {
       await envia(i.id, acao, nota);
-      resp[i.id] = { acao, nota }; treme();
+      resp[i.id] = { acao, nota }; delete antes[i.id]; treme();
       const art = $('.ap-item'); if (art) { art.classList.remove('entra'); art.classList.add(acao === 'aprovar' ? 'vai-ok' : 'vai-aj'); }
       toque(acao === 'aprovar' ? 'Aprovado ✓' : 'Ajuste enviado');
       fechaFolha();
@@ -219,6 +231,11 @@
   $('#ap-pontos').addEventListener('click', ev => { const b = ev.target.closest('[data-ir]'); if (b) vai(+b.dataset.ir); });
   $('#ap-palco').addEventListener('click', ev => {
     if (ev.target.closest('[data-resumo]')) { revendo = false; return desenha(); }
+    if (ev.target.closest('[data-rever]')) { revendo = true; return vai(0); }
+    if (ev.target.closest('[data-cal]')) return $('#ap-cal').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    const i = atual();
+    if (i && ev.target.closest('[data-mudar]')) { antes[i.id] = resp[i.id]; delete resp[i.id]; revendo = true; desenha(); toque('Escolha de novo: Aprovar ou Ajustar'); return; }
+    if (i && ev.target.closest('[data-desiste]')) { resp[i.id] = antes[i.id]; delete antes[i.id]; desenha(); return; }
     const m = ev.target.closest('.ap-mais'); if (!m) return;
     m.parentElement.classList.remove('curto'); m.remove();
   });
@@ -236,17 +253,38 @@
   $('#ap-palco').addEventListener('touchstart', ev => { x0 = ev.touches[0].clientX; }, { passive: true });
   $('#ap-palco').addEventListener('touchend', ev => {
     if (x0 === null) return; const dx = ev.changedTouches[0].clientX - x0; x0 = null;
-    if (Math.abs(dx) > 70 && faltam().length) vai(pos + (dx < 0 ? 1 : -1));
+    if (Math.abs(dx) > 70) vai(pos + (dx < 0 ? 1 : -1));
   }, { passive: true });
 
   function comeca(j) {
     $('#ap-titulo').textContent = `Oi, ${j.cliente}!`;
     itens = j.itens || [];
     // espera resposta: conteúdo pronto mandado para ele, ou roteiro do mês ainda não aprovado; na ordem do calendário
-    fila = itens.filter(i => i.etapa === 'aprovacao' || (i.fase === 'roteiro' && !i.roteiro_ok))
-      .sort((a, b) => String(a.data || '9').localeCompare(String(b.data || '9')) || String(a.hora || '').localeCompare(String(b.hora || ''))).map(i => i.id);
-    pos = 0; poeCal(j.calendario); desenha();
+    // todos os posts entram (os já respondidos também, para ela poder rever e mudar a resposta), na ordem do calendário
+    fila = itens.slice().sort((a, b) => String(a.data || '9').localeCompare(String(b.data || '9')) || String(a.hora || '').localeCompare(String(b.hora || ''))).map(i => i.id);
+    for (const k in resp) delete resp[k];
+    for (const k in antes) delete antes[k];
+    itens.forEach(i => {
+      if (i.etapa === 'ajuste') resp[i.id] = { acao: 'ajuste', nota: i.ajuste || '' };
+      else if (['aprovado', 'programado'].includes(i.etapa) || (i.fase === 'roteiro' && i.roteiro_ok)) resp[i.id] = { acao: 'aprovar', nota: '' };
+    });
+    const f = faltam(); pos = f.length ? fila.indexOf(f[0]) : 0; revendo = false;
+    poeCal(j.calendario); desenha();
   }
+
+  async function carrega() {
+    const r = await fetch('/api/aprovar?c=' + encodeURIComponent(codigo), { cache: 'no-store' });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.erro || 'Link inválido.');
+    comeca(j);
+  }
+  $('#ap-atualiza').addEventListener('click', async ev => {
+    if (previa) return;
+    const b = ev.currentTarget; b.disabled = true; b.classList.add('gira');
+    try { await carrega(); toque('Página atualizada'); scrollTo({ top: 0, behavior: 'smooth' }); }
+    catch { location.reload(); }
+    finally { b.disabled = false; b.classList.remove('gira'); }
+  });
 
   (async () => {
     if (previa) {
@@ -254,12 +292,7 @@
       try { comeca(window.parent.bwPreviaAprovar()); } catch { $('#ap-sub').textContent = 'Não deu para montar a prévia.'; }
       return;
     }
-    try {
-      const r = await fetch('/api/aprovar?c=' + encodeURIComponent(codigo), { cache: 'no-store' });
-      const j = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error(j.erro || 'Link inválido.');
-      comeca(j);
-    } catch (e) {
+    try { await carrega(); } catch (e) {
       $('#ap-titulo').textContent = 'Link não encontrado';
       $('#ap-sub').textContent = e.message + ' Peça um link novo para a Brunna.';
     }

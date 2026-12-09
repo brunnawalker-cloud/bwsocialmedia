@@ -36,7 +36,7 @@
   const corDe = id => (id === null ? COR_BRUNNA : CORES[Math.max(0, D.clientes.findIndex(c => c.id === id)) % CORES.length]);
   const doQuadro = c => !filtro || (filtro === BRUNNA ? c.cliente_id === null : c.cliente_id === +filtro);
   const visiveis = () => D.conteudos.filter(doQuadro);
-  const nomeEtapa = c => D.etapas[c.etapa] + (c.etapa === 'aprovacao' && c.cliente_id !== null ? (c.com_cliente ? ' · com o cliente' : ' · com a Brunna') : '');
+  const nomeEtapa = c => D.etapas[c.etapa] + (c.etapa === 'aprovacao' && c.cliente_id !== null ? ' · com o cliente' : '');
 
   function aviso(texto, erro) {
     const a = $('#aviso'); a.textContent = texto; a.classList.toggle('erro', !!erro); a.classList.add('mostra');
@@ -151,7 +151,7 @@
       <span class="eq-card-topo"><span class="eq-card-cli"><i style="--cor:${corDe(c.cliente_id)}"></i>${esc(k.nome)}</span><span class="eq-card-data${atrasado ? ' atrasado' : ''}">${dataCurta(c.data)}${c.hora ? ' · ' + esc(c.hora) : ''}</span></span>
       <b>${esc(c.titulo)}</b>
       ${ajusteDoCard(c)}
-      <span class="eq-card-pe">${vista !== 'todos' ? `<span class="eq-selo e-${c.etapa}"><i></i>${esc(nomeEtapa(c))}</span>` : c.etapa === 'aprovacao' && c.cliente_id !== null ? `<span class="eq-selo">${c.com_cliente ? 'com o cliente' : 'com a Brunna'}</span>` : ''}${c.formato ? `<span class="eq-selo">${esc(c.formato)}</span>` : ''}${c.video_url ? '<span class="eq-selo eq-selo-video">vídeo</span>' : ''}${c.links.length ? `<span class="eq-selo">${c.links.length} link${c.links.length === 1 ? '' : 's'}</span>` : ''}${atrasado ? '<span class="eq-selo eq-selo-ajuste">atrasado</span>' : ''}${c.roteiro_ok && ['pendente', 'producao'].includes(c.etapa) ? '<span class="eq-selo">roteiro aprovado</span>' : ''}${c.responsavel ? `<span class="eq-ini" title="${esc(c.responsavel)}">${esc(iniciais(c.responsavel))}</span>` : ''}</span>
+      <span class="eq-card-pe">${vista !== 'todos' ? `<span class="eq-selo e-${c.etapa}"><i></i>${esc(nomeEtapa(c))}</span>` : c.etapa === 'aprovacao' && c.cliente_id !== null ? '<span class="eq-selo">com o cliente</span>' : ''}${c.formato ? `<span class="eq-selo">${esc(c.formato)}</span>` : ''}${c.video_url ? '<span class="eq-selo eq-selo-video">vídeo</span>' : ''}${c.links.length ? `<span class="eq-selo">${c.links.length} link${c.links.length === 1 ? '' : 's'}</span>` : ''}${atrasado ? '<span class="eq-selo eq-selo-ajuste">atrasado</span>' : ''}${c.roteiro_ok && ['pendente', 'producao'].includes(c.etapa) ? '<span class="eq-selo">roteiro aprovado</span>' : ''}${c.responsavel ? `<span class="eq-ini" title="${esc(c.responsavel)}">${esc(iniciais(c.responsavel))}</span>` : ''}</span>
     </button></li>`;
   }
   const FILTRO_VISTA = {
@@ -200,11 +200,10 @@
   });
 
   // regras (iguais às do servidor): a Brunna pode tudo; no quadro da Brunna a equipe também pode tudo.
-  // Nos clientes: mandar para o cliente e aprovar é com a Brunna; programar só depois de aprovado.
+  // Nos clientes: "Em aprovação" é sempre com o cliente (sem aprovação da Brunna); programar só depois de aprovado.
   function motivo(c, etapa, comCliente) {
     if (dona() || c.cliente_id === null || (etapa === c.etapa && !comCliente)) return '';
     if (c.etapa === 'aprovacao' && c.com_cliente) return 'Esse conteúdo está com o cliente. Só a Brunna mexe agora.';
-    if (comCliente) return 'Mandar para o cliente é com a Brunna.';
     if (etapa === 'aprovado') return 'Aprovar é com a Brunna ou com o cliente pelo link.';
     if (etapa === 'programado' && c.etapa !== 'aprovado') return 'Só dá para programar depois de aprovado.';
     if (['aprovado', 'programado'].includes(c.etapa) && etapa !== 'programado') return 'Depois de aprovado, só a Brunna volta o conteúdo.';
@@ -213,7 +212,7 @@
 
   async function mudaEtapa(id, etapa, extra = {}) {
     const c = D.conteudos.find(x => x.id === id); if (!c) return;
-    const comCliente = etapa === 'aprovacao' && extra.com_cliente === true;
+    const comCliente = etapa === 'aprovacao' && c.cliente_id !== null;
     if (c.etapa === etapa && !extra.ajuste && !(etapa === 'aprovacao' && 'com_cliente' in extra && comCliente !== c.com_cliente)) return;
     const m = motivo(c, etapa, comCliente); if (m) return aviso(m, true);
     if (etapa === 'ajuste' && !extra.ajuste) { ajustePara = { id, extra }; $('#a-texto').value = ''; $('#a-erro').textContent = ''; $('#ajuste').showModal(); return; }
@@ -248,17 +247,16 @@
     aj.innerHTML = c.ajuste ? `<b>${c.ajuste_por === 'cliente' ? 'Pedido do cliente' : c.ajuste_por ? 'Pedido de ' + esc(c.ajuste_por) : 'Ajuste pedido'}</b>${esc(c.ajuste)}` : '';
     // atalhos de cada status
     const acoes = [], podeAprovar = dona() || meu;
-    if (['pendente', 'producao'].includes(c.etapa)) acoes.push(btn('producao', 'Estou fazendo', c.etapa === 'producao'), btn('aprovacao', meu || dona() ? 'Pronto, mandar para aprovação' : 'Pronto, mandar para a Brunna'));
+    if (['pendente', 'producao'].includes(c.etapa)) acoes.push(btn('producao', 'Estou fazendo', c.etapa === 'producao'), btn(meu ? 'aprovacao' : 'cliente', meu ? 'Pronto, mandar para aprovação' : 'Pronto, mandar para o cliente'));
     else if (c.etapa === 'ajuste') {
-      acoes.push(btn('aprovacao', meu || dona() ? 'Ajuste feito, mandar para aprovação' : 'Ajuste feito, mandar para a Brunna'));
-      if (dona() && !meu) acoes.push(btn('cliente', 'Ajuste feito, mandar direto pro cliente', true));
+      acoes.push(btn(meu ? 'aprovacao' : 'cliente', meu ? 'Ajuste feito, mandar para aprovação' : 'Ajuste feito, mandar para o cliente'));
     } else if (c.etapa === 'aprovacao' && c.com_cliente) {
       acoes.push('<p>Está com o cliente no link de aprovação.</p>');
       if (dona()) acoes.push(btn('aprovado', 'Cliente aprovou por fora'), btn('ajuste', 'Cliente pediu ajuste', true), btn('copia', 'Copiar link do cliente', true));
     } else if (c.etapa === 'aprovacao') {
-      if (dona() && !meu) acoes.push('<p>Está esperando a sua aprovação.</p>', btn('cliente', 'Aprovar e mandar pro cliente'), btn('aprovado', 'Aprovar direto', true), btn('ajuste', 'Pedir ajuste', true));
-      else if (podeAprovar) acoes.push(btn('aprovado', 'Aprovar'), btn('ajuste', 'Pedir ajuste', true));
-      else acoes.push('<p>Esperando a Brunna aprovar.</p>');
+      if (!meu) acoes.push(btn('cliente', 'Mandar para o cliente'));
+      if (podeAprovar) acoes.push(btn('aprovado', 'Aprovar'), btn('ajuste', 'Pedir ajuste', true));
+
     } else if (c.etapa === 'aprovado') acoes.push(`<p>Aprovado. ${c.data ? `Confira data e hora (${dataCurta(c.data)}${c.hora ? ' · ' + esc(c.hora) : ''}) e programe.` : 'Coloque a data e a hora e programe.'}</p>`, btn('programado', 'Marcar como programado'));
     else if (c.etapa === 'programado') { acoes.push(`<p>Programado para ${dataCurta(c.data)}${c.hora ? ' às ' + esc(c.hora) : ''}.</p>`); if (podeAprovar) acoes.push(btn('aprovado', 'Desprogramar', true)); }
     $('#f-acoes').innerHTML = acoes.join(''); $('#f-acoes').hidden = !acoes.length;
@@ -533,13 +531,13 @@
   const conteudosDaSemana = () => visiveis().filter(FILTRO_VISTA.semana).sort((a, b) => String(a.data).localeCompare(String(b.data)));
   // o próximo passo de cada conteúdo vira o item do checklist
   function passo(c) {
-    const meu = c.cliente_id === null, livre = meu || dona();
+    const meu = c.cliente_id === null;
     if (c.etapa === 'pendente') return { etapa: 'producao', texto: 'Começar a produção' };
-    if (c.etapa === 'producao') return { etapa: 'aprovacao', texto: livre ? 'Pronto, mandar para aprovação' : 'Pronto, mandar para a Brunna' };
-    if (c.etapa === 'ajuste') return { etapa: 'aprovacao', texto: livre ? 'Ajuste feito, mandar para aprovação' : 'Ajuste feito, mandar para a Brunna' };
+    if (c.etapa === 'producao') return { etapa: 'aprovacao', texto: meu ? 'Pronto, mandar para aprovação' : 'Pronto, mandar para o cliente' };
+    if (c.etapa === 'ajuste') return { etapa: 'aprovacao', texto: meu ? 'Ajuste feito, mandar para aprovação' : 'Ajuste feito, mandar para o cliente' };
     if (c.etapa === 'aprovacao' && meu) return { etapa: 'aprovado', texto: 'Aprovar' };
     if (c.etapa === 'aprovacao' && c.com_cliente) return dona() ? { etapa: 'aprovado', texto: 'Cliente aprovou' } : { texto: 'Com o cliente: esperando aprovar pelo link' };
-    if (c.etapa === 'aprovacao') return dona() ? { etapa: 'aprovacao', cliente: true, texto: 'Aprovar e mandar pro cliente' } : { texto: 'Esperando a Brunna aprovar' };
+    if (c.etapa === 'aprovacao') return { etapa: 'aprovacao', cliente: true, texto: 'Mandar para o cliente' };
     return null;
   }
   function chipQuadro(cid) { return cid === null ? '' : `<span class="eq-selo"><i class="eq-bolinha" style="--cor:${corDe(cid)}"></i>${esc(cliente(cid).nome)}</span>`; }
